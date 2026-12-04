@@ -37,8 +37,20 @@ export default function HolidayManager({
   initialHolidays = [], 
   onChange,
   onStagingChange,
-  showTitle = true 
+  showTitle = true,
+  selectedYear = null,
+  currentCalendarYear = new Date().getFullYear(),
+  availableYears = [2026, 2027]
 }) {
+  const effectiveDefaultYear = selectedYear || currentCalendarYear || new Date().getFullYear();
+  const [holidayYear, setHolidayYear] = useState(effectiveDefaultYear);
+
+  useEffect(() => {
+    if (selectedYear && selectedYear !== holidayYear) {
+      setHolidayYear(selectedYear);
+    }
+  }, [selectedYear]);
+
   const [holidays, setHolidays] = useState(() => {
     const safeInit = (Array.isArray(initialHolidays) && initialHolidays.length > 0)
       ? initialHolidays
@@ -72,18 +84,28 @@ export default function HolidayManager({
 
   // Calendar State
   const [viewDate, setViewDate] = useState(() => {
+    const targetYr = effectiveDefaultYear;
     const initList = (Array.isArray(initialHolidays) && initialHolidays.length > 0) ? initialHolidays : getStoredHolidays();
-    if (initList && initList.length > 0 && initList[0]?.date) {
-      const parts = initList[0].date.split('-');
+    const firstInYear = (initList || []).find(h => h?.date?.startsWith(`${targetYr}-`));
+    if (firstInYear?.date) {
+      const parts = firstInYear.date.split('-');
       if (parts.length === 3) {
         const y = parseInt(parts[0], 10);
         const m = parseInt(parts[1], 10) - 1;
         if (!isNaN(y) && !isNaN(m)) return new Date(y, m, 1);
       }
     }
-    return new Date();
+    return new Date(targetYr, 0, 1);
   });
   const [slideDirection, setSlideDirection] = useState(0); // -1 left, 1 right
+
+  useEffect(() => {
+    setViewDate(prev => {
+      if (prev.getFullYear() === holidayYear) return prev;
+      return new Date(holidayYear, 0, 1);
+    });
+    setNewDate(`${holidayYear}-01-01`);
+  }, [holidayYear]);
 
   // Popover State (for calendar click)
   const [activeDateModal, setActiveDateModal] = useState(null); // 'YYYY-MM-DD'
@@ -91,7 +113,7 @@ export default function HolidayManager({
 
   // Manual Add Form State
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newDate, setNewDate] = useState('2026-01-01');
+  const [newDate, setNewDate] = useState(() => `${effectiveDefaultYear}-01-01`);
   const [newName, setNewName] = useState('');
 
   // Editing State
@@ -429,11 +451,16 @@ export default function HolidayManager({
     };
   }, []);
 
-  // Filtered List
+  // Filtered List (scoped to selected holidayYear)
+  const yearPrefix = `${holidayYear}-`;
   const filteredList = activeList.filter(h => 
-    h.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    h.date.includes(searchQuery) ||
-    formatOrdinalDate(h.date).toLowerCase().includes(searchQuery.toLowerCase())
+    typeof h?.date === 'string' &&
+    h.date.startsWith(yearPrefix) &&
+    (
+      h.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      h.date.includes(searchQuery) ||
+      formatOrdinalDate(h.date).toLowerCase().includes(searchQuery.toLowerCase())
+    )
   );
 
   // Current Month's Holidays for Badge Display below main calendar
@@ -463,9 +490,9 @@ export default function HolidayManager({
     });
   }
 
-  // Next 11 Months for Horizontally Scrollable Mini Grid Cards (Pinned to bottom)
+  // Remaining 11 Months of holidayYear for Horizontally Scrollable Mini Grid Cards (Pinned to bottom)
   const miniMonths = Array.from({ length: 11 }, (_, i) => {
-    return new Date(year, month + 1 + i, 1);
+    return new Date(holidayYear, (month + 1 + i) % 12, 1);
   });
 
   const existingHolidayForModal = activeList.find(h => h.date === activeDateModal);
@@ -637,17 +664,37 @@ export default function HolidayManager({
             : 'flex animate-in fade-in-50 slide-in-from-left-2 duration-200'
         }`}>
           
-          {/* Search Input Box */}
-          <div className="relative flex-shrink-0">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search holidays..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              disabled={isUploading}
-              className="w-full pl-8 pr-3 py-2 text-xs bg-card border border-border rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
-            />
+          {/* Search Input Box & Year Switcher */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder={`Search ${holidayYear} holidays...`}
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                disabled={isUploading}
+                className="w-full pl-8 pr-3 py-2 text-xs bg-card border border-border rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+              />
+            </div>
+            {availableYears.length > 1 && (
+              <div className="flex bg-muted p-0.5 rounded-xl border border-border/60 flex-shrink-0" role="group" aria-label="Holiday Year">
+                {availableYears.map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => setHolidayYear(y)}
+                    className={`px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer ${
+                      holidayYear === y
+                        ? 'bg-background shadow-apple-sm text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {y}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* SKELETON LOADING STATE FOR LIST */}
@@ -911,11 +958,11 @@ export default function HolidayManager({
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
                 <button
-                  onClick={() => setViewDate(new Date())}
+                  onClick={() => setViewDate(new Date(holidayYear, holidayYear === currentCalendarYear ? new Date().getMonth() : 0, 1))}
                   disabled={isUploading}
                   className="px-2 py-0.5 text-[10px] font-bold text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-muted dark:hover:bg-zinc-800 rounded-md transition-colors disabled:opacity-40"
                 >
-                  Today
+                  {holidayYear === currentCalendarYear ? 'Today' : `Jan '${String(holidayYear).slice(-2)}`}
                 </button>
                 <button
                   onClick={handleNextMonth}

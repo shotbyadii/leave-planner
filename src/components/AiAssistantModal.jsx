@@ -319,7 +319,7 @@ const AiQuotaCapsuleCard = ({ balances }) => {
         <span className="text-xs font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <CalendarDays size={13} className="text-primary" /> Leave Quotas & Balances
         </span>
-        <span className="text-[10px] font-mono text-muted-foreground">Year 2026</span>
+        <span className="text-[10px] font-mono text-muted-foreground">Year {new Date().getFullYear()}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">

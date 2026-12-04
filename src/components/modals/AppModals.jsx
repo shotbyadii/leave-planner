@@ -16,6 +16,7 @@ import OnboardingModal from '../OnboardingModal';
 import TutorialOverlay from '../TutorialOverlay';
 import DevToolsModal from '../DevToolsModal';
 import UpdateAvailableModal from './UpdateAvailableModal';
+import NewYearSplashModal from './NewYearSplashModal';
 
 export default function AppModals({
   // Reset Confirmation
@@ -117,7 +118,18 @@ export default function AppModals({
   calendarStyle,
   setCalendarStyle,
   focusedCellHeight,
-  setFocusedCellHeight
+  setFocusedCellHeight,
+
+  // 2027 New Year Splash
+  selectedYear,
+  setSelectedYear,
+  currentCalendarYear,
+  newYearSplashOpen,
+  setNewYearSplashOpen,
+  setSettingsInitialTab,
+  setSettingsModalOpen: propSetSettingsModalOpen,
+  totalAnnualBankRemaining = 26,
+  leavePlans = []
 }) {
   const effectiveToday = getTodayDate ? getTodayDate() : new Date();
   const curMonthKey = `${effectiveToday.getFullYear()}-${String(effectiveToday.getMonth() + 1).padStart(2, '0')}`;
@@ -269,6 +281,8 @@ export default function AppModals({
             isOpen={settingsModalOpen}
             onClose={() => setSettingsModalOpen(false)}
             initialTab={settingsInitialTab}
+            selectedYear={selectedYear}
+            currentCalendarYear={currentCalendarYear}
             userName={userName}
             companyName={companyName}
             avatarUrl={avatarUrl}
@@ -503,6 +517,43 @@ export default function AppModals({
       {/* PWA New Version Update Modal */}
       <UpdateAvailableModal />
 
+      {/* 2027+ New Year Splash Modal */}
+      <NewYearSplashModal
+        isOpen={newYearSplashOpen}
+        onClose={() => {
+          localStorage.setItem(`new_year_splash_seen_${currentCalendarYear || 2027}`, 'true');
+          setNewYearSplashOpen?.(false);
+        }}
+        targetYear={currentCalendarYear >= 2027 ? currentCalendarYear : 2027}
+        userName={userName}
+        bookedDates={bookedDates}
+        leavePlans={leavePlans}
+        totalAnnualBankRemaining={totalAnnualBankRemaining}
+        onStartPlanning={() => {
+          const yr = currentCalendarYear >= 2027 ? currentCalendarYear : 2027;
+          localStorage.setItem(`new_year_splash_seen_${yr}`, 'true');
+          setSelectedYear?.(yr);
+          setCalendarFocusedMonth?.(0);
+          setActiveTab?.('calendar');
+          setNewYearSplashOpen?.(false);
+        }}
+        onUpdateHolidays={() => {
+          const yr = currentCalendarYear >= 2027 ? currentCalendarYear : 2027;
+          localStorage.setItem(`new_year_splash_seen_${yr}`, 'true');
+          setSelectedYear?.(yr);
+          setNewYearSplashOpen?.(false);
+          setSettingsInitialTab?.('holidays');
+          (propSetSettingsModalOpen || setSettingsModalOpen)?.(true);
+        }}
+        onViewArchive={() => {
+          const yr = currentCalendarYear >= 2027 ? currentCalendarYear : 2027;
+          localStorage.setItem(`new_year_splash_seen_${yr}`, 'true');
+          setSelectedYear?.(yr - 1);
+          setActiveTab?.('calendar');
+          setNewYearSplashOpen?.(false);
+        }}
+      />
+
       {/* Developer Control Suite (Local DEV Only) */}
       {import.meta.env.DEV && (
         <>
@@ -547,6 +598,7 @@ export default function AppModals({
               setIsTutorialActive(true);
             }}
             onOpenWfhCheckin={() => setWfhModalOpen(true)}
+            onPreviewNewYearSplash={() => setNewYearSplashOpen?.(true)}
           />
         </>
       )}

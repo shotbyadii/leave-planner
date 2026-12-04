@@ -42,8 +42,8 @@ const monthBodyVariants = {
   })
 };
 
-const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, loadLeaves, previewDates, setPreviewDates, hoveredSuggestion, viewMode, setViewMode, focusedMonth, setFocusedMonth, setIsSelecting, selectionStart, setSelectionStart, onMobileConfirm, leavePlans = [], todayDate, calendarStyle = 'classic', focusedCellHeight = 56, theme = 'system', viewingLeave: propViewingLeave, setViewingLeave: propSetViewingLeave, onAdvanceTutorial, leaveColors = { pl: 'blue', el: 'orange', rh: 'green', wfh: 'cyan' }, leaveNames = { pl: 'Planned Leave', el: 'Emergency Leave', rh: 'Restricted Leave', wfh: 'Work From Home' }, leaveConfigs = [], onClearAiPreview }) => {
-  const year = 2026;
+const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, loadLeaves, previewDates, setPreviewDates, hoveredSuggestion, viewMode, setViewMode, focusedMonth, setFocusedMonth, setIsSelecting, selectionStart, setSelectionStart, onMobileConfirm, leavePlans = [], todayDate, selectedYear, setSelectedYear, availableYears = [2026, 2027], currentCalendarYear = new Date().getFullYear(), calendarStyle = 'classic', focusedCellHeight = 56, theme = 'system', viewingLeave: propViewingLeave, setViewingLeave: propSetViewingLeave, onAdvanceTutorial, leaveColors = { pl: 'blue', el: 'orange', rh: 'green', wfh: 'cyan' }, leaveNames = { pl: 'Planned Leave', el: 'Emergency Leave', rh: 'Restricted Leave', wfh: 'Work From Home' }, leaveConfigs = [], onClearAiPreview }) => {
+  const year = selectedYear || currentCalendarYear || 2026;
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const dayNames = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
@@ -148,7 +148,7 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
 
     const allDates = [];
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const dateStr = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       allDates.push(dateStr);
     }
     return allDates;
@@ -163,7 +163,7 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
     let d = new Date(dateStr);
     while (true) {
       d.setDate(d.getDate() - 1);
-      const prevDateStr = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const prevDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const prevLeave = bookedDates.find(b => b.date === prevDateStr);
       const isActualLeaveBooked = prevLeave && prevLeave.type !== 'wfh' && prevLeave.type !== 'office';
       if (isActualLeaveBooked || isWeekend(prevDateStr) || isHoliday(prevDateStr)) {
@@ -549,12 +549,12 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
               </div>
             )}
             <span className={`${isLarge ? 'text-xs md:text-sm' : (isMini ? 'text-[9px]' : 'text-xs')} font-medium leading-none ${useNavy ? 'text-white/60' : 'text-muted-foreground'}`}>
-              {isMini ? "'26" : year}
+              {isMini ? `'${String(year).slice(-2)}` : year}
             </span>
           </div>
         </div>
 
-        <div className={`grid grid-cols-7 ${isLarge ? 'gap-1 md:gap-2 mb-4' : 'gap-px md:gap-1 mb-2'} ${isMini ? 'md:mb-2' : ''}`}>
+        <div className={`grid grid-cols-7 ${isLarge ? 'gap-1 md:gap-2 mb-2.5 px-1' : 'gap-px md:gap-1 mb-2'} ${isMini ? 'md:mb-2' : ''}`}>
           {dayNames.map(d => (
             <div key={d} className={`${headerClass} font-semibold flex items-center justify-center ${useNavy ? 'text-white/50' : 'text-muted-foreground'}`}>
               <span className={isMini ? 'hidden md:inline' : ''}>{d}</span>
@@ -574,7 +574,7 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
                 exit="exit"
                 className="w-full flex-1 flex flex-col"
               >
-                <div className="grid grid-cols-7 gap-1 md:gap-2 mb-3">
+                <div className="grid grid-cols-7 gap-1 md:gap-2 pt-1.5 pb-1 px-1 mb-2">
                   {days}
                 </div>
 
@@ -626,15 +626,49 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
   return (
     <>
       <div id="tutorial-step-calendar" className={`flex flex-col gap-6 relative z-10 ${viewMode === 'monthly' ? 'h-auto md:h-full md:min-h-0' : 'h-auto md:h-full'}`}>
-        <div className="flex justify-between items-center w-full flex-shrink-0">
-          <h2 className="text-lg font-bold text-foreground">{viewMode === 'monthly' ? 'Focused View' : 'Yearly Grid'}</h2>
-          <div className="flex bg-muted p-1 rounded-xl w-fit ml-auto shadow-inner">
-            <button onClick={() => setViewMode('monthly')} className={`p-1.5 rounded-lg transition-colors ${viewMode === 'monthly' ? 'bg-background shadow-apple-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`} title="Focused View">
-              <CalendarIcon size={18} />
-            </button>
-            <button onClick={() => setViewMode('yearly')} className={`p-1.5 rounded-lg transition-colors ${viewMode === 'yearly' ? 'bg-background shadow-apple-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`} title="Yearly Grid">
-              <LayoutGrid size={18} />
-            </button>
+        <div className="flex justify-between items-center w-full flex-shrink-0 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h2 className="text-lg font-bold text-foreground truncate">{viewMode === 'monthly' ? 'Focused View' : 'Yearly Grid'}</h2>
+            {year < currentCalendarYear && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap">
+                Archive
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 ml-auto">
+            {setSelectedYear && availableYears.length > 1 && (
+              <div className="flex bg-muted p-1 rounded-xl shadow-inner" role="group" aria-label="Select Year">
+                {availableYears.map((y) => {
+                  const isActive = year === y;
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      onClick={() => {
+                        hapticSelectionTick();
+                        setSelectedYear(y);
+                        if (onClearAiPreview) onClearAiPreview();
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-background shadow-apple-sm text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {y}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="flex bg-muted p-1 rounded-xl w-fit shadow-inner">
+              <button onClick={() => setViewMode('monthly')} className={`p-1.5 rounded-lg transition-colors ${viewMode === 'monthly' ? 'bg-background shadow-apple-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`} title="Focused View">
+                <CalendarIcon size={18} />
+              </button>
+              <button onClick={() => setViewMode('yearly')} className={`p-1.5 rounded-lg transition-colors ${viewMode === 'yearly' ? 'bg-background shadow-apple-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`} title="Yearly Grid">
+                <LayoutGrid size={18} />
+              </button>
+            </div>
           </div>
         </div>
 

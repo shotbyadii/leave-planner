@@ -39,7 +39,8 @@ export function useLeaveManagement({
   setCalendarFocusedMonth,
   setCalendarViewMode,
   scrollToTop,
-  devDateStr = null
+  devDateStr = null,
+  selectedYear = null
 }) {
   const [leaveNames, setLeaveNames] = useState(() => {
     try {
@@ -107,14 +108,24 @@ export function useLeaveManagement({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, [devDateStr]);
 
-  const updateLeaveCounts = useCallback((datesArray) => {
-    const plUsed = datesArray.filter(d => d.type === 'pl').reduce((sum, d) => sum + (d.duration || 1), 0);
-    const elUsed = datesArray.filter(d => d.type === 'el').reduce((sum, d) => sum + (d.duration || 1), 0);
-    const rhUsed = datesArray.filter(d => d.type === 'rh').reduce((sum, d) => sum + (d.duration || 1), 0);
+  const effectiveYear = selectedYear || parseInt(getTodayStr().slice(0, 4), 10) || new Date().getFullYear();
 
-    const targetMonthKey = getTodayStr().substring(0, 7);
-    const wfhUsed = datesArray
-      .filter(d => d.type === 'wfh' && typeof d.date === 'string' && d.date.startsWith(targetMonthKey))
+  const updateLeaveCounts = useCallback((datesArray) => {
+    const yearPrefix = `${effectiveYear}-`;
+    const yearDates = (datesArray || []).filter(d => typeof d?.date === 'string' && d.date.startsWith(yearPrefix));
+
+    const plUsed = yearDates.filter(d => d.type === 'pl').reduce((sum, d) => sum + (d.duration || 1), 0);
+    const elUsed = yearDates.filter(d => d.type === 'el').reduce((sum, d) => sum + (d.duration || 1), 0);
+    const rhUsed = yearDates.filter(d => d.type === 'rh').reduce((sum, d) => sum + (d.duration || 1), 0);
+
+    const todayStr = getTodayStr();
+    const todayYear = parseInt(todayStr.slice(0, 4), 10);
+    const targetMonthKey = effectiveYear === todayYear
+      ? todayStr.substring(0, 7)
+      : (effectiveYear < todayYear ? `${effectiveYear}-12` : `${effectiveYear}-01`);
+
+    const wfhUsed = yearDates
+      .filter(d => d.type === 'wfh' && d.date.startsWith(targetMonthKey))
       .reduce((sum, d) => sum + (d.duration || 1), 0);
 
     setLeaves(prev => {
@@ -128,8 +139,8 @@ export function useLeaveManagement({
 
       if (Array.isArray(leaveConfigs)) {
         leaveConfigs.forEach(c => {
-          const usedForType = datesArray
-            .filter(d => d.type === c.id && (c.cadence === 'month' ? typeof d.date === 'string' && d.date.startsWith(targetMonthKey) : true))
+          const usedForType = yearDates
+            .filter(d => d.type === c.id && (c.cadence === 'month' ? d.date.startsWith(targetMonthKey) : true))
             .reduce((sum, d) => sum + (d.duration || 1), 0);
           const clr = c.color || 'blue';
           next[c.id] = {
@@ -147,7 +158,13 @@ export function useLeaveManagement({
 
       return next;
     });
-  }, [getTodayStr, leaveConfigs]);
+  }, [getTodayStr, leaveConfigs, effectiveYear]);
+
+  useEffect(() => {
+    if (isLeavesLoaded) {
+      updateLeaveCounts(bookedDates);
+    }
+  }, [effectiveYear, isLeavesLoaded, bookedDates, updateLeaveCounts]);
 
   const loadLeaves = useCallback(async (targetUser = undefined) => {
     const activeUser = targetUser !== undefined ? targetUser : currentUser;
@@ -216,7 +233,11 @@ export function useLeaveManagement({
   }, [leaveConfigs, leaves]);
 
   const remoteTrackerEntry = useMemo(() => {
-    const curMonthKey = new Date().toISOString().substring(0, 7);
+    const todayStr = getTodayStr();
+    const todayYear = parseInt(todayStr.slice(0, 4), 10);
+    const curMonthKey = effectiveYear === todayYear
+      ? todayStr.substring(0, 7)
+      : (effectiveYear < todayYear ? `${effectiveYear}-12` : `${effectiveYear}-01`);
     const wfhUsedThisMonth = bookedDates.filter(b => b.type === 'wfh' && typeof b.date === 'string' && b.date.startsWith(curMonthKey)).length;
     const maxWfh = parseInt(localStorage.getItem('quota_wfh') || '10', 10);
     const rem = Math.max(0, maxWfh - wfhUsedThisMonth);
@@ -229,9 +250,9 @@ export function useLeaveManagement({
       used: wfhUsedThisMonth,
       remaining: rem
     };
-  }, [bookedDates, leaveNames.wfh, leaveColors.wfh]);
+  }, [bookedDates, leaveNames.wfh, leaveColors.wfh, effectiveYear, getTodayStr]);
 
-  const curYearStr = String(new Date().getFullYear());
+  const curYearStr = String(effectiveYear);
   const lopUsedThisYear = useMemo(() => {
     return Array.isArray(bookedDates)
       ? bookedDates.filter(b => b && b.type === 'lop' && typeof b.date === 'string' && b.date.startsWith(curYearStr)).reduce((s, b) => s + (b.duration || 1), 0)

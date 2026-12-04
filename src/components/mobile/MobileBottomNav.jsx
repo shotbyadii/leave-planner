@@ -5,6 +5,7 @@ import { Calendar as CalendarIcon, Sparkles, ListTodo, Menu } from 'lucide-react
 export default function MobileBottomNav({
   leaves,
   bookedDates = [],
+  yearBookedDatesCount = null,
   activeTab = 'calendar',
   setActiveTab,
   scrollToTop,
@@ -100,9 +101,9 @@ export default function MobileBottomNav({
         >
           <div className="relative">
             <ListTodo size={20} className="mb-1"/>
-            {bookedDates.length > 0 && (
+            {(yearBookedDatesCount ?? bookedDates.length) > 0 && (
               <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
-                {bookedDates.length}
+                {yearBookedDatesCount ?? bookedDates.length}
               </span>
             )}
           </div>

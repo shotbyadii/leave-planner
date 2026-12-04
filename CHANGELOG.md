@@ -2,6 +2,23 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.0] - 2026-12-04
+### Added
+- **2027 Year Transition, Previous Year Archive & New Year Rewind**:
+  - Added global `selectedYear` state in [`App.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/App.jsx) with a Slate-styled **Segmented Year Switcher (`2026` | `2027`)** in both [`Calendar.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/Calendar.jsx) and [`LeaveTracker.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/LeaveTracker.jsx) for seamless Desktop and Mobile access to the 2026 archive, plus year-scoped Tracker badge counts in `DesktopHeader` and [`MobileBottomNav.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileBottomNav.jsx).
+  - Scoped annual leave balances, LOP tracking, and Leave Tracker utilization metrics to `selectedYear` in [`useLeaveManagement.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useLeaveManagement.js) so `2027` starts with a fresh annual bank while preserving `2026` history.
+  - Added default 2027 public holidays in [`holidays.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/data/holidays.js) and dynamic year support in [`leaveOptimizer.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/utils/leaveOptimizer.js), [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx), [`aiAssistantService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/aiAssistantService.js), [`AiAssistantModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AiAssistantModal.jsx), and [`HolidayManager.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/HolidayManager.jsx) (strictly scoped to the selected/current year on both Desktop and Mobile).
+  - Created a 5-slide Spotify Wrapped / Story-style [`NewYearSplashModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/modals/NewYearSplashModal.jsx) (mounted in [`AppModals.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/modals/AppModals.jsx)) with count-up numeral animations, horizontal drag-to-swipe, differentiated haptics, Bridge Day Mastery insights, Work Rhythm & Persona analysis, and quick actions to start planning `2027`, update `2027` holidays, or view the `2026` archive.
+  - Added [`WinterSnowfallOverlay.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/WinterSnowfallOverlay.jsx) (active Dec 1 – Jan 7) featuring interactive falling snow that accumulates into a brushable snow layer along the bottom of the topbar (Desktop & Mobile) and top of the Mobile bottom navbar.
+  - Added a **"Preview 2027 New Year Splash"** trigger in [`DevToolsModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/DevToolsModal.jsx).
+
+### Fixed
+- **Calendar Highlight Clipping & Desktop Booking Modal Scroll**:
+  - Added inner padding in [`Calendar.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/Calendar.jsx) so first-row and outer-column `ring` / `scale-105` highlights are no longer clipped.
+  - Fixed flex-scroll constraints in [`LeaveSelectionBar.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/LeaveSelectionBar.jsx) so the **Reason / Note** field scrolls cleanly above the footer buttons without overlap.
+
+---
+
 ## [v0.8.15] - 2026-11-20
 ### Fixed
 - **Notification Action Check-in Logging & Redundant Prompting**:

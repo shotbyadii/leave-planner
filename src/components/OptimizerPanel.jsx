@@ -28,8 +28,8 @@ const STARTER_PROMPTS = [
 const formatActionDateRange = (details) => {
   if (!details) return '';
   const s = details.startDate || (details.dates && details.dates[0]);
-  const e = details.endDate || (details.dates && details.dates[details.dates.length - 1]) || s;
-  if (!s) return '2026';
+  const e = details.endDate || (details.dates && details.dates.length ? details.dates[details.dates.length - 1] : null) || s;
+  if (!s) return String(new Date().getFullYear());
   const sDate = new Date(s);
   const eDate = new Date(e);
   if (isNaN(sDate.getTime())) return s;
@@ -109,6 +109,7 @@ const OptimizerPanel = ({
   leaveConfigs = [],
   leavePlans = [],
   companyName = '',
+  selectedYear = new Date().getFullYear(),
   onOpenSettings,
   onExecuteAction
 }) => {
@@ -368,7 +369,8 @@ const OptimizerPanel = ({
       targetMonth,
       bookedDates,
       mode: optimizerMode,
-      leaveFilterTier: optimizerMode === 'best' ? leaveFilterTier : 'all'
+      leaveFilterTier: optimizerMode === 'best' ? leaveFilterTier : 'all',
+      year: selectedYear
     });
     setSuggestions(results);
   };
@@ -414,7 +416,7 @@ const OptimizerPanel = ({
   const handlePreviewClick = (s) => {
     const range = [];
     for (let d = new Date(s.startDate); d <= s.endDate; d.setDate(d.getDate() + 1)) {
-      range.push(`${2026}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      range.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
     }
     
     if (viewMode === 'monthly' && setFocusedMonth) {
@@ -470,7 +472,8 @@ const OptimizerPanel = ({
           leaves,
           leaveNames,
           bookedDates,
-          leavePlans
+          leavePlans,
+          selectedYear
         }
       });
 
@@ -501,7 +504,7 @@ const OptimizerPanel = ({
           const eDate = new Date(endDateStr);
           const range = [];
           for (let d = new Date(sDate); d <= eDate; d.setDate(d.getDate() + 1)) {
-            range.push(`${2026}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+            range.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
           }
           if (onPreviewRange) {
             onPreviewRange(range, result.details.planName || 'Schedule Focus', { isAiChat: true });

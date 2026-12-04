@@ -29,14 +29,25 @@ import { useAuthUser } from './hooks/useAuthUser';
 import { useAttendanceManager } from './hooks/useAttendanceManager';
 import { useLeaveManagement } from './hooks/useLeaveManagement';
 import { useMobileBooking } from './hooks/useMobileBooking';
+import WinterSnowfallOverlay from './components/WinterSnowfallOverlay';
 import './index.css';
 
 export default function App() {
   const mainScrollContainerRef = useRef(null);
+  const headerRef = useRef(null);
 
   // App Level UI States
   const [activeTab, setActiveTab] = useState('calendar');
   const [devDateStr, setDevDateStr] = useState(import.meta.env.DEV ? (localStorage.getItem('dev_date_override') || '') : '');
+  const [selectedYear, setSelectedYear] = useState(() => {
+    if (import.meta.env.DEV) {
+      const override = localStorage.getItem('dev_date_override');
+      if (override && /^\d{4}-/.test(override)) {
+        return parseInt(override.slice(0, 4), 10);
+      }
+    }
+    return new Date().getFullYear();
+  });
   const [calendarViewMode, setCalendarViewMode] = useState(window.innerWidth < 768 ? 'monthly' : 'yearly');
   const [calendarFocusedMonth, setCalendarFocusedMonth] = useState(new Date().getMonth());
   const [calendarStyle, setCalendarStyle] = useState(localStorage.getItem('calendar_cell_style') || 'capsule');
@@ -63,6 +74,7 @@ export default function App() {
   const [isStandaloneApp, setIsStandaloneApp] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [devModalOpen, setDevModalOpen] = useState(false);
+  const [newYearSplashOpen, setNewYearSplashOpen] = useState(false);
 
   // Tutorial State
   const [isTutorialActive, setIsTutorialActive] = useState(false);
@@ -70,15 +82,16 @@ export default function App() {
   const tutorialMonthIdx = getTutorialMonthIndex();
   const tutorialMonthStr = String(tutorialMonthIdx + 1).padStart(2, '0');
   const tutorialShortMonth = SHORT_MONTH_NAMES[tutorialMonthIdx] || 'Current Month';
-  const tutorialStartDate = `2026-${tutorialMonthStr}-10`;
-  const tutorialEndDate = `2026-${tutorialMonthStr}-15`;
+  const tutorialYear = selectedYear || new Date().getFullYear();
+  const tutorialStartDate = `${tutorialYear}-${tutorialMonthStr}-10`;
+  const tutorialEndDate = `${tutorialYear}-${tutorialMonthStr}-15`;
   const tutorialDateRange = [
-    `2026-${tutorialMonthStr}-10`,
-    `2026-${tutorialMonthStr}-11`,
-    `2026-${tutorialMonthStr}-12`,
-    `2026-${tutorialMonthStr}-13`,
-    `2026-${tutorialMonthStr}-14`,
-    `2026-${tutorialMonthStr}-15`,
+    `${tutorialYear}-${tutorialMonthStr}-10`,
+    `${tutorialYear}-${tutorialMonthStr}-11`,
+    `${tutorialYear}-${tutorialMonthStr}-12`,
+    `${tutorialYear}-${tutorialMonthStr}-13`,
+    `${tutorialYear}-${tutorialMonthStr}-14`,
+    `${tutorialYear}-${tutorialMonthStr}-15`,
   ];
   const defaultTutorialPlanName = `${tutorialShortMonth} Getaway (Walkthrough Demo)`;
   const [tutorialCustomName, setTutorialCustomName] = useState(defaultTutorialPlanName);
@@ -93,6 +106,19 @@ export default function App() {
     }
     return new Date();
   };
+
+  const currentCalendarYear = getTodayDate().getFullYear();
+  const availableYears = Array.from(new Set([2026, 2027, currentCalendarYear])).sort((a, b) => a - b);
+
+  // Sync selectedYear when devDateStr override changes
+  useEffect(() => {
+    if (import.meta.env.DEV && devDateStr && /^\d{4}-/.test(devDateStr)) {
+      const y = parseInt(devDateStr.slice(0, 4), 10);
+      setSelectedYear(y);
+    } else if (import.meta.env.DEV && !devDateStr) {
+      setSelectedYear(new Date().getFullYear());
+    }
+  }, [devDateStr]);
 
   const scrollToTop = (behavior = 'smooth') => {
     if (mainScrollContainerRef.current) {
@@ -171,7 +197,8 @@ export default function App() {
     setCalendarFocusedMonth,
     setCalendarViewMode,
     scrollToTop,
-    devDateStr
+    devDateStr,
+    selectedYear
   });
 
   const {
@@ -373,6 +400,17 @@ export default function App() {
     };
   }, [currentUser?.id, isDemoMode, loadLeaves]);
 
+  // Auto-trigger New Year Splash Screen on first visit in 2027+
+  useEffect(() => {
+    if (isAuthChecking || !isLeavesLoaded || showSplash || onboardingOpen || authModalOpen) return;
+    if (currentCalendarYear >= 2027) {
+      const seenKey = `new_year_splash_seen_${currentCalendarYear}`;
+      if (localStorage.getItem(seenKey) !== 'true') {
+        setNewYearSplashOpen(true);
+      }
+    }
+  }, [currentCalendarYear, isAuthChecking, isLeavesLoaded, showSplash, onboardingOpen, authModalOpen]);
+
   // Cross-tab BroadcastChannel & ServiceWorker sync
   useEffect(() => {
     let bc;
@@ -530,13 +568,19 @@ export default function App() {
 
   return (
     <div className={`h-screen bg-background flex flex-col font-sans text-foreground overflow-hidden ${isDemoMode ? 'pt-10' : ''}`}>
+      {/* Interactive Winter Snowfall (Dec 1 – Jan 7) */}
+      <WinterSnowfallOverlay todayDate={getTodayDate()} headerRef={headerRef} />
+
       {/* Interactive Sandbox Demo Banner */}
       {isDemoMode && (
         <DemoBanner onRestartDemo={handleRestartDemo} onExitDemo={handleExitDemo} />
       )}
 
       {/* Sticky Header Container */}
-      <div className="sticky top-0 z-40 bg-background border-b border-border shadow-[0_1px_0_0_hsl(var(--border)),0_4px_24px_-4px_hsl(var(--foreground)/0.06)] pt-safe">
+      <div
+        ref={headerRef}
+        className="relative sticky top-0 z-40 bg-background border-b border-border shadow-[0_1px_0_0_hsl(var(--border)),0_4px_24px_-4px_hsl(var(--foreground)/0.06)] pt-safe"
+      >
         {/* Mobile Header */}
         <MobileHeader
           effectiveCompanyLogo={effectiveCompanyLogo}
@@ -574,7 +618,7 @@ export default function App() {
           setTopbarTierTab={setTopbarTierTab}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          bookedDatesCount={bookedDates.length}
+          bookedDatesCount={bookedDates.filter(b => typeof b?.date === 'string' && b.date.startsWith(`${selectedYear}-`)).length}
           currentUser={currentUser}
           onOpenSettings={() => setSettingsModalOpen(true)}
           onOpenAuth={() => setAuthModalOpen(true)}
@@ -605,6 +649,7 @@ export default function App() {
               leavePlans={leavePlans}
               leaveConfigs={leaveConfigs}
               companyName={companyName}
+              selectedYear={selectedYear}
               onOpenSettings={(tab = 'profile') => { setSettingsInitialTab(tab); setSettingsModalOpen(true); }}
               onExecuteAction={handleExecuteAiAction}
             />
@@ -681,6 +726,10 @@ export default function App() {
                     onAdvanceTutorial={isTutorialActive ? () => setTutorialStepIndex(prev => prev + 1) : undefined}
                     leavePlans={leavePlans}
                     todayDate={getTodayDate()}
+                    selectedYear={selectedYear}
+                    setSelectedYear={setSelectedYear}
+                    availableYears={availableYears}
+                    currentCalendarYear={currentCalendarYear}
                     calendarStyle={calendarStyle}
                     focusedCellHeight={focusedCellHeight}
                     theme={theme}
@@ -703,6 +752,7 @@ export default function App() {
                       leaveNames={leaveNames}
                       leavePlans={leavePlans}
                       companyName={companyName}
+                      selectedYear={selectedYear}
                       onOpenSettings={(tab = 'profile') => { setSettingsInitialTab(tab); setSettingsModalOpen(true); }}
                       onExecuteAction={handleExecuteAiAction}
                     />
@@ -729,6 +779,10 @@ export default function App() {
                     leaveNames={leaveNames}
                     leaveConfigs={leaveConfigs}
                     maxWfh={parseInt(localStorage.getItem('quota_wfh') || '10', 10)}
+                    selectedYear={selectedYear}
+                    setSelectedYear={setSelectedYear}
+                    availableYears={availableYears}
+                    currentCalendarYear={currentCalendarYear}
                   />
                 </motion.div>
               )}
@@ -847,13 +901,16 @@ export default function App() {
           const eDate = new Date(end);
           const range = [];
           for (let d = new Date(sDate); d <= eDate; d.setDate(d.getDate() + 1)) {
-            range.push(`${2026}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+            range.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
           }
           handlePreviewRange(range, `Vacation (${start} → ${end})`);
         }}
         isTutorialActive={isTutorialActive}
         tutorialStepIndex={tutorialStepIndex}
         setTutorialStepIndex={setTutorialStepIndex}
+        selectedYear={selectedYear}
+        currentCalendarYear={currentCalendarYear}
+        yearBookedDatesCount={bookedDates.filter(b => typeof b?.date === 'string' && b.date.startsWith(`${selectedYear}-`)).length}
       />
 
       {/* App Modals Coordinator */}
@@ -943,6 +1000,14 @@ export default function App() {
         setCalendarStyle={setCalendarStyle}
         focusedCellHeight={focusedCellHeight}
         setFocusedCellHeight={setFocusedCellHeight}
+        selectedYear={selectedYear}
+        setSelectedYear={setSelectedYear}
+        currentCalendarYear={currentCalendarYear}
+        newYearSplashOpen={newYearSplashOpen}
+        setNewYearSplashOpen={setNewYearSplashOpen}
+        setSettingsInitialTab={setSettingsInitialTab}
+        setSettingsModalOpen={setSettingsModalOpen}
+        totalAnnualBankRemaining={totalAnnualBankRemaining}
       />
     </div>
   );

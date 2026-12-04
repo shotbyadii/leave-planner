@@ -363,7 +363,7 @@ const LeaveSelectionBar = ({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.18 }}
-                  className="flex flex-col w-full"
+                  className="flex flex-col w-full flex-1 min-h-0 overflow-hidden"
                 >
                   {/* Modal Header */}
                   <div className="p-5 sm:p-6 pt-4 md:pt-6 border-b border-border bg-muted/40 flex justify-between items-start flex-shrink-0">
@@ -406,7 +406,7 @@ const LeaveSelectionBar = ({
                   </div>
 
                   {/* Form Body */}
-                  <div className="p-5 sm:p-6 flex flex-col gap-5 flex-1 min-h-min overflow-y-auto max-h-[50vh]">
+                  <div className="p-5 sm:p-6 flex flex-col gap-5 flex-1 min-h-0 overflow-y-auto">
                     {/* Plan Name */}
                     <div>
                       <label className="text-xs font-bold text-foreground mb-1.5 block">Plan Name</label>
@@ -577,7 +577,7 @@ const LeaveSelectionBar = ({
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-4 sm:p-6 border-t border-border bg-muted/40 flex flex-row justify-end gap-3 flex-shrink-0 mt-auto sticky bottom-0 z-10">
+                  <div className="p-4 sm:p-6 border-t border-border bg-muted/40 flex flex-row justify-end gap-3 flex-shrink-0">
                     <button 
                       onClick={() => setIsExpanded(false)} 
                       className="px-4 py-2.5 border border-border text-foreground bg-card hover:bg-muted rounded-2xl text-xs font-bold transition-colors shadow-xs flex-1 cursor-pointer"

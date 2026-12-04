@@ -25,7 +25,8 @@ const DevToolsModal = ({
   calendarStyle = 'capsule',
   onSetCalendarStyle,
   focusedCellHeight = 56,
-  onSetFocusedCellHeight
+  onSetFocusedCellHeight,
+  onPreviewNewYearSplash
 }) => {
   const [tempDateStr, setTempDateStr] = useState(devDateStr || getTodayStr());
   const [appliedToast, setAppliedToast] = useState(false);
@@ -380,6 +381,20 @@ const DevToolsModal = ({
               >
                 <Play size={15} /> Launch Guided Tutorial (7-Step Tour)
               </button>
+
+              {/* 8. Preview 2027 New Year Splash */}
+              {onPreviewNewYearSplash && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onPreviewNewYearSplash();
+                  }}
+                  className="w-full p-3 bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 text-xs font-bold rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer font-mono"
+                >
+                  <Sparkles size={15} /> Preview 2027 New Year Splash
+                </button>
+              )}
             </div>
           </motion.div>
         </div>

@@ -43,10 +43,11 @@ export const extractDatesFromNaturalText = (text, todayStr = new Date().toISOStr
     dec: 12, december: 12
   };
 
-  // Pattern 1: ISO dates like 2026-08-25
-  const isoMatch = msg.match(/\b(202[5-7])-(\d{1,2})-(\d{1,2})\b/);
+  // Pattern 1: ISO dates like 2026-08-25 or 2027-08-25
+  const defaultYr = today.getFullYear();
+  const isoMatch = msg.match(/\b(202[5-9])-(\d{1,2})-(\d{1,2})\b/);
   if (isoMatch) {
-    const dStr = `2026-${String(isoMatch[2]).padStart(2, '0')}-${String(isoMatch[3]).padStart(2, '0')}`;
+    const dStr = `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, '0')}-${String(isoMatch[3]).padStart(2, '0')}`;
     return { startDate: dStr, endDate: dStr, dates: [dStr] };
   }
 
@@ -56,7 +57,7 @@ export const extractDatesFromNaturalText = (text, todayStr = new Date().toISOStr
     const day = parseInt(dayOfMonthMatch[1], 10);
     const mNum = monthsMap[dayOfMonthMatch[2].toLowerCase()];
     if (day >= 1 && day <= 31 && mNum) {
-      const dStr = `2026-${String(mNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const dStr = `${defaultYr}-${String(mNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       return { startDate: dStr, endDate: dStr, dates: [dStr] };
     }
   }
@@ -67,7 +68,7 @@ export const extractDatesFromNaturalText = (text, todayStr = new Date().toISOStr
     const mNum = monthsMap[monthDayMatch[1].toLowerCase()];
     const day = parseInt(monthDayMatch[2], 10);
     if (day >= 1 && day <= 31 && mNum) {
-      const dStr = `2026-${String(mNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const dStr = `${defaultYr}-${String(mNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       return { startDate: dStr, endDate: dStr, dates: [dStr] };
     }
   }
@@ -173,10 +174,14 @@ const buildSystemPrompt = (context = {}) => {
       wfh: 'Work From Home'
     },
     bookedDates = [],
-    leavePlans = []
+    leavePlans = [],
+    selectedYear = new Date().getFullYear()
   } = context;
 
+  const activeYear = selectedYear || new Date().getFullYear();
+
   const holidaysListStr = publicHolidays
+    .filter(h => h.date?.startsWith(`${activeYear}-`))
     .map(h => `- ${h.date}: ${h.name}`)
     .join('\n');
 
@@ -193,10 +198,10 @@ const buildSystemPrompt = (context = {}) => {
     ? leavePlans.map(p => `- ${p.name || 'Plan'}: ${p.dates?.join(', ')} (${p.type?.toUpperCase()})`).join('\n')
     : 'None currently created';
 
-  return `You are "Leave Assistant", an intelligent personal vacation and leave planner for 2026.
+  return `You are "Leave Assistant", an intelligent personal vacation and leave planner for ${activeYear}.
 Your goal is to provide concise, actionable schedule intelligence with MINIMAL TEXT and MAXIMUM VISUAL CARDS.
 
-### CURRENT CONTEXT (YEAR 2026):
+### CURRENT CONTEXT (YEAR ${activeYear}):
 - Today's Date: ${todayStr}
 - Quotas & Balances:
   * ${leaveNames.pl || 'Planned Leave'} (PL): Total ${leaves.pl?.total || 15}, Used ${leaves.pl?.used || 0}, Remaining ${(leaves.pl?.total || 15) - (leaves.pl?.used || 0)}
@@ -204,7 +209,7 @@ Your goal is to provide concise, actionable schedule intelligence with MINIMAL T
   * ${leaveNames.rh || 'Restricted Holiday'} (RH): Total ${leaves.rh?.total || 1}, Used ${leaves.rh?.used || 0}, Remaining ${(leaves.rh?.total || 1) - (leaves.rh?.used || 0)}
   * ${leaveNames.wfh || 'Work From Home'} (WFH): Total ${leaves.wfh?.total || 10}/month, Used ${leaves.wfh?.used || 0}, Remaining ${(leaves.wfh?.total || 10) - (leaves.wfh?.used || 0)}
 
-### 2026 PUBLIC HOLIDAYS:
+### ${activeYear} PUBLIC HOLIDAYS:
 ${holidaysListStr}
 
 ### EXISTING BOOKINGS & PLANS:
@@ -217,8 +222,8 @@ ${leavePlansStr}
 ### INSTRUCTIONS:
 1. ULTRA-CONCISE RESPONSES: Keep your text reply to 1-2 short sentences maximum. Never write lengthy paragraphs.
 2. RECOMMENDATIONS & TRIPS: When asked if a trip is possible in any month or with low leaves, find the most optimal long weekend/holiday window, explain it in 1 short sentence, and stage it as a "stage_plan" action so the user gets an actionable card and immediate calendar focus!
-3. BOOKED LEAVES & MONTHLY INQUIRIES: You HAVE ACCESS to all of the user's booked dates in the "EXISTING BOOKINGS & PLANS" section. When asked "what leaves did I take/book in [Month]?", "leaves in July", etc. (even with typos like "th eleave si took injuly"), filter the booked dates for that month in 2026, answer in 1 short sentence, and return those matching dates in the "bookedLeaves" array so the UI renders interactive cards. If none are booked in that month, state "You have no leaves booked in [Month]." NEVER claim you cannot see their leaves!
-4. HOLIDAY QUERIES: When asked about holidays (e.g. "When is Diwali?", "Holidays in Oct"), return matching holidays in the "holidays" array with name and date (YYYY-MM-DD in 2026).
+3. BOOKED LEAVES & MONTHLY INQUIRIES: You HAVE ACCESS to all of the user's booked dates in the "EXISTING BOOKINGS & PLANS" section. When asked "what leaves did I take/book in [Month]?", "leaves in July", etc. (even with typos like "th eleave si took injuly"), filter the booked dates for that month in ${activeYear}, answer in 1 short sentence, and return those matching dates in the "bookedLeaves" array so the UI renders interactive cards. If none are booked in that month, state "You have no leaves booked in [Month]." NEVER claim you cannot see their leaves!
+4. HOLIDAY QUERIES: When asked about holidays (e.g. "When is Diwali?", "Holidays in Oct"), return matching holidays in the "holidays" array with name and date (YYYY-MM-DD in ${activeYear}).
 5. SINGLE LEAVE BOOKINGS: When asked to mark or book a single date, stage a "stage_leave" action.
 6. WORK FROM HOME: When asked to mark WFH, stage a "log_wfh" action.
 7. CANCELLATIONS & DELETIONS: When asked to delete, cancel, or remove booked leaves or plans, stage a "cancel_leave" action with the dates array and planName.
@@ -378,10 +383,11 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
       }
 
       // Holiday extraction fallback if user asked about holidays and LLM didn't return list
+      const activeYear = context.selectedYear || new Date().getFullYear();
       let resolvedHolidays = parsed.holidays || null;
       const isHolidayQuery = /(holiday|holidays|diwali|christmas|eid|republic|independence|gandhi|holi|good friday|dussehra|long weekend|pongal|onam|raksha)/i.test(message);
       if (!resolvedHolidays && isHolidayQuery) {
-        const holidaysSource = (context.holidays && context.holidays.length > 0) ? context.holidays : PUBLIC_HOLIDAYS_2026;
+        const holidaysSource = (context.holidays && context.holidays.length > 0) ? context.holidays : publicHolidays;
         const msgLower = message.toLowerCase();
         const matches = holidaysSource.filter(h => {
           const nameMatch = h.name && msgLower.includes(h.name.toLowerCase().split(' ')[0]);
@@ -390,7 +396,7 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
             'july', 'august', 'september', 'october', 'november', 'december'
           ];
           const foundMonthIdx = monthMatches.findIndex(m => msgLower.includes(m));
-          const monthMatch = foundMonthIdx !== -1 && h.date && h.date.startsWith(`2026-${String(foundMonthIdx + 1).padStart(2, '0')}`);
+          const monthMatch = foundMonthIdx !== -1 && h.date && h.date.startsWith(`${activeYear}-${String(foundMonthIdx + 1).padStart(2, '0')}`);
           return nameMatch || monthMatch;
         });
         if (matches.length > 0) {
@@ -484,7 +490,7 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
       // Check for user-defined leave plans in this month
       let monthPlans = null;
       if (queriedMonthIdx !== -1 && context.leavePlans && context.leavePlans.length > 0) {
-        const monthPrefix = `2026-${String(queriedMonthIdx + 1).padStart(2, '0')}`;
+        const monthPrefix = `${activeYear}-${String(queriedMonthIdx + 1).padStart(2, '0')}`;
         const found = context.leavePlans.filter(p => {
           const s = p.startDate || p.start_date || '';
           const e = p.endDate || p.end_date || s;
@@ -496,7 +502,7 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
 
       if ((isMonthlyLeaveQuery || isExplicitBookedQuery) && context.bookedDates && context.bookedDates.length > 0) {
         if (queriedMonthIdx !== -1) {
-          const monthPrefix = `2026-${String(queriedMonthIdx + 1).padStart(2, '0')}`;
+          const monthPrefix = `${activeYear}-${String(queriedMonthIdx + 1).padStart(2, '0')}`;
           const monthMatches = (context.bookedDates || []).filter(b => {
             const d = typeof b === 'string' ? b : b?.date;
             const t = typeof b === 'object' ? b?.type : 'pl';
@@ -520,16 +526,16 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
           if (monthPlans && monthPlans.length > 0) {
             bookedLeavesList = unplannedLeaves.length > 0 ? unplannedLeaves : null;
             if (unplannedLeaves.length > 0) {
-              finalReply = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} and ${unplannedLeaves.length} other leave day${unplannedLeaves.length > 1 ? 's' : ''} in ${monthTitle} 2026.`;
+              finalReply = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} and ${unplannedLeaves.length} other leave day${unplannedLeaves.length > 1 ? 's' : ''} in ${monthTitle} ${activeYear}.`;
             } else {
-              finalReply = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} in ${monthTitle} 2026.`;
+              finalReply = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} in ${monthTitle} ${activeYear}.`;
             }
           } else if (monthMatches.length > 0) {
             bookedLeavesList = monthMatches;
-            finalReply = `You have ${monthMatches.length} leave day${monthMatches.length > 1 ? 's' : ''} booked in ${monthTitle} 2026.`;
+            finalReply = `You have ${monthMatches.length} leave day${monthMatches.length > 1 ? 's' : ''} booked in ${monthTitle} ${activeYear}.`;
           } else {
             bookedLeavesList = null;
-            finalReply = `You have no leaves booked in ${monthTitle} 2026.`;
+            finalReply = `You have no leaves booked in ${monthTitle} ${activeYear}.`;
           }
         } else if (!bookedLeavesList) {
           // Filter out wfh from general leave listings
@@ -828,7 +834,8 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
     }
 
     if (queriedMonthIdx !== -1 && (context.bookedDates || context.leavePlans)) {
-      const monthPrefix = `2026-${String(queriedMonthIdx + 1).padStart(2, '0')}`;
+      const fallbackYear = context.selectedYear || new Date().getFullYear();
+      const monthPrefix = `${fallbackYear}-${String(queriedMonthIdx + 1).padStart(2, '0')}`;
       const monthMatches = (context.bookedDates || []).filter(b => {
         const d = typeof b === 'string' ? b : b?.date;
         const t = typeof b === 'object' ? b?.type : 'pl';
@@ -856,13 +863,13 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
 
       let replyText = '';
       if (monthPlans.length > 0 && unplannedLeaves.length > 0) {
-        replyText = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} and ${unplannedLeaves.length} other leave day${unplannedLeaves.length > 1 ? 's' : ''} in ${monthTitle} 2026.`;
+        replyText = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} and ${unplannedLeaves.length} other leave day${unplannedLeaves.length > 1 ? 's' : ''} in ${monthTitle} ${fallbackYear}.`;
       } else if (monthPlans.length > 0) {
-        replyText = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} in ${monthTitle} 2026.`;
+        replyText = `You have ${monthPlans.length} planned trip${monthPlans.length > 1 ? 's' : ''} in ${monthTitle} ${fallbackYear}.`;
       } else if (monthMatches.length > 0) {
-        replyText = `You have ${monthMatches.length} leave day${monthMatches.length > 1 ? 's' : ''} booked in ${monthTitle} 2026.`;
+        replyText = `You have ${monthMatches.length} leave day${monthMatches.length > 1 ? 's' : ''} booked in ${monthTitle} ${fallbackYear}.`;
       } else {
-        replyText = `You have no leaves booked in ${monthTitle} 2026.`;
+        replyText = `You have no leaves booked in ${monthTitle} ${fallbackYear}.`;
       }
 
       return {

@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-export const defaultPublicHolidays = [
+export const defaultPublicHolidays2026 = [
   { id: 'def-1', date: '2026-01-01', name: 'New Year', type: 'public' },
   { id: 'def-2', date: '2026-01-14', name: 'Makara Sankranti', type: 'public' },
   { id: 'def-3', date: '2026-01-26', name: 'Republic Day', type: 'public' },
@@ -12,6 +12,26 @@ export const defaultPublicHolidays = [
   { id: 'def-9', date: '2026-10-19', name: 'Ayudha Pooja/Mahanavami', type: 'public' },
   { id: 'def-10', date: '2026-11-09', name: 'Deepavali/ Diwali Padwa/Vikram', type: 'public' },
   { id: 'def-11', date: '2026-12-25', name: 'Christmas', type: 'public' }
+];
+
+export const defaultPublicHolidays2027 = [
+  { id: 'def-27-1', date: '2027-01-01', name: 'New Year', type: 'public' },
+  { id: 'def-27-2', date: '2027-01-15', name: 'Makara Sankranti / Pongal', type: 'public' },
+  { id: 'def-27-3', date: '2027-01-26', name: 'Republic Day', type: 'public' },
+  { id: 'def-27-4', date: '2027-03-26', name: 'Good Friday', type: 'public' },
+  { id: 'def-27-5', date: '2027-04-07', name: 'Ugadi / Gudi Padwa', type: 'public' },
+  { id: 'def-27-6', date: '2027-05-01', name: 'May Day', type: 'public' },
+  { id: 'def-27-7', date: '2027-08-15', name: 'Independence Day', type: 'public' },
+  { id: 'def-27-8', date: '2027-09-04', name: 'Ganesh Chaturthi', type: 'public' },
+  { id: 'def-27-9', date: '2027-10-02', name: 'Gandhi Jayanthi', type: 'public' },
+  { id: 'def-27-10', date: '2027-10-10', name: 'Dussehra / Vijayadashami', type: 'public' },
+  { id: 'def-27-11', date: '2027-10-29', name: 'Deepavali / Diwali', type: 'public' },
+  { id: 'def-27-12', date: '2027-12-25', name: 'Christmas', type: 'public' }
+];
+
+export const defaultPublicHolidays = [
+  ...defaultPublicHolidays2026,
+  ...defaultPublicHolidays2027
 ];
 
 export const STORAGE_KEY_HOLIDAYS = 'company_public_holidays';
@@ -58,7 +78,12 @@ export const getStoredHolidays = () => {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return deduplicateHolidays(parsed);
+        const deduped = deduplicateHolidays(parsed);
+        const has2027 = deduped.some(h => h.date?.startsWith('2027-'));
+        if (!has2027) {
+          return deduplicateHolidays([...deduped, ...defaultPublicHolidays2027]);
+        }
+        return deduped;
       }
     }
   } catch (err) {

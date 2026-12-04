@@ -32,19 +32,37 @@ export const getAllDatesInRange = (startDateStr, endDateStr) => {
 };
 
 const LeaveTracker = ({ 
-  bookedDates, 
+  bookedDates: allBookedDates = [], 
   onDelete, 
   onDeletePlan, 
   onUpdatePlan, 
   leaves = {}, 
-  leavePlans = [], 
+  leavePlans: allLeavePlans = [], 
   calendarStyle = 'classic',
   leaveColors = { pl: 'blue', el: 'orange', rh: 'green', wfh: 'cyan' },
   leaveNames = { pl: 'Planned Leave', el: 'Emergency Leave', rh: 'Restricted Leave', wfh: 'Work From Home' },
   leaveConfigs = null,
-  maxWfh = 10
+  maxWfh = 10,
+  selectedYear = null,
+  setSelectedYear,
+  availableYears = [2026, 2027],
+  currentCalendarYear = new Date().getFullYear()
 }) => {
   const [trackerTierTab, setTrackerTierTab] = useState('annual'); // 'annual' | 'special'
+  const effectiveYear = selectedYear || currentCalendarYear || new Date().getFullYear();
+  const yearPrefix = `${effectiveYear}-`;
+
+  const bookedDates = useMemo(() => {
+    return (allBookedDates || []).filter(b => typeof b?.date === 'string' && b.date.startsWith(yearPrefix));
+  }, [allBookedDates, yearPrefix]);
+
+  const leavePlans = useMemo(() => {
+    return (allLeavePlans || []).filter(p => {
+      const s = String(p?.start_date || p?.startDate || '');
+      const e = String(p?.end_date || p?.endDate || '');
+      return s.startsWith(yearPrefix) || e.startsWith(yearPrefix);
+    });
+  }, [allLeavePlans, yearPrefix]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -83,7 +101,7 @@ const LeaveTracker = ({
     return annualConfigs.reduce((sum, c) => sum + Math.max(0, (leaves[c.id]?.total ?? c.quota ?? 0) - (leaves[c.id]?.used ?? 0)), 0);
   }, [annualConfigs, leaves]);
 
-  const curYearStr = String(new Date().getFullYear());
+  const curYearStr = String(effectiveYear);
   const lopUsedThisYear = useMemo(() => {
     return Array.isArray(bookedDates)
       ? bookedDates.filter(b => b && b.type === 'lop' && typeof b.date === 'string' && b.date.startsWith(curYearStr)).reduce((s, b) => s + (b.duration || 1), 0)
@@ -313,6 +331,37 @@ const LeaveTracker = ({
     <div className="flex flex-col xl:flex-row gap-6">
       {/* Left Dashboard (Sticky) */}
       <div className="w-full xl:w-80 flex-shrink-0 flex flex-col gap-5 xl:sticky xl:top-0 h-fit">
+        {setSelectedYear && availableYears.length > 1 && (
+          <div className="bg-card rounded-2xl border border-border shadow-apple-sm p-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-muted-foreground">Ledger Year</span>
+              {effectiveYear < currentCalendarYear && (
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                  Archive
+                </span>
+              )}
+            </div>
+            <div className="flex bg-muted p-1 rounded-xl shadow-inner" role="group" aria-label="Select Year">
+              {availableYears.map((y) => {
+                const isActive = effectiveYear === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => setSelectedYear(y)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-background shadow-apple-sm text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {y}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {/* Utilization Card with Segmented Tabs */}
         <div className="bg-gradient-to-br from-[#0b1329] via-[#111f43] to-[#1e3a6e] rounded-3xl border border-blue-900/40 shadow-apple-sm p-5 text-white">
           <div className="flex items-center justify-between mb-4">
@@ -478,7 +527,10 @@ const LeaveTracker = ({
 
         {/* WFH Monthly Utilization Card */}
         {(() => {
-          const curMonthKey = new Date().toISOString().substring(0, 7);
+          const todayYear = new Date().getFullYear();
+          const curMonthKey = effectiveYear === todayYear
+            ? new Date().toISOString().substring(0, 7)
+            : (effectiveYear < todayYear ? `${effectiveYear}-12` : `${effectiveYear}-01`);
           const wfhUsedThisMonth = bookedDates.filter(b => b.type === 'wfh' && b.date?.startsWith(curMonthKey)).reduce((s, b) => s + (b.duration || 1), 0);
           const quotaWfh = maxWfh || 10;
           const isWfhOverQuota = wfhUsedThisMonth >= quotaWfh;

@@ -1,11 +1,12 @@
-import { publicHolidays, isHoliday, isWeekend } from '../data/holidays';
+import { getStoredHolidays, isHoliday, isWeekend } from '../data/holidays';
 
 export const isActualLeave = (type) => ['pl', 'el', 'rh'].includes(type);
 export const isAttendanceLog = (type) => ['wfh', 'office'].includes(type);
 
-export const findOptimalWindows = ({ targetLeaves, targetDuration, targetMonth = 'all', bookedDates = [], mode = 'best', leaveFilterTier = 'all' }) => {
-  const year = 2026;
+export const findOptimalWindows = ({ targetLeaves, targetDuration, targetMonth = 'all', bookedDates = [], mode = 'best', leaveFilterTier = 'all', year: propYear = null }) => {
+  const year = propYear || new Date().getFullYear();
   const maxL = targetLeaves ? parseInt(targetLeaves, 10) : 5;
+  const holidayList = getStoredHolidays();
   
   const allDays = [];
   const startDate = new Date(year, 0, 1);
@@ -13,7 +14,7 @@ export const findOptimalWindows = ({ targetLeaves, targetDuration, targetMonth =
   
   for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
     const dateStr = `${year}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const holiday = publicHolidays.find(h => h.date === dateStr);
+    const holiday = holidayList.find(h => h.date === dateStr);
     const weekend = isWeekend(dateStr);
     allDays.push({
       date: new Date(d),

@@ -55,7 +55,9 @@ const SettingsModal = ({
   onImportSuccess,
   onReplayTutorial,
   leavesQuota,
-  initialTab = 'profile'
+  initialTab = 'profile',
+  selectedYear = null,
+  currentCalendarYear = new Date().getFullYear()
 }) => {
   const [activeTab, setActiveTab] = useState(initialTab); // 'profile' | 'ai' | 'holidays' | 'quotas' | 'backup'
   const [name, setName] = useState(userName);
@@ -604,6 +606,8 @@ const SettingsModal = ({
                     showTitle={false} 
                     initialHolidays={getStoredHolidays()} 
                     onStagingChange={setHolidaysStagingState}
+                    selectedYear={selectedYear}
+                    currentCalendarYear={currentCalendarYear}
                   />
                 </motion.div>
               )}

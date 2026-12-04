@@ -43,6 +43,8 @@ export default function MobileSettingsSheet({
   attendanceCatchupMode = 'multi_day',
   setAttendanceCatchupMode,
   currentHolidays = [],
+  selectedYear = null,
+  currentCalendarYear = new Date().getFullYear(),
   currentUser = null,
   userName = '',
   companyName = '',
@@ -1054,7 +1056,9 @@ export default function MobileSettingsSheet({
               <HolidayManager 
                 showTitle={false} 
                 initialHolidays={currentHolidays}
-                onStagingChange={setMobileHolidaysStagingState} 
+                onStagingChange={setMobileHolidaysStagingState}
+                selectedYear={selectedYear}
+                currentCalendarYear={currentCalendarYear}
               />
             </motion.div>
           )}

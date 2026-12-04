@@ -111,7 +111,10 @@ export default function MobileFloatingDock({
   // Tutorial
   isTutorialActive = false,
   tutorialStepIndex = 0,
-  setTutorialStepIndex
+  setTutorialStepIndex,
+  selectedYear = null,
+  currentCalendarYear = new Date().getFullYear(),
+  yearBookedDatesCount = null
 }) {
   const getTodayStr = () => {
     const now = new Date();
@@ -201,6 +204,7 @@ export default function MobileFloatingDock({
                 leaveColors={leaveColors}
                 leaveNames={leaveNames}
                 bookedDates={bookedDates}
+              yearBookedDatesCount={yearBookedDatesCount}
                 maxWfh={10}
                 calendarStyle={calendarStyle}
               />
@@ -256,6 +260,8 @@ export default function MobileFloatingDock({
                       onClose={() => { setIsMobileMenuOpen(false); setMobileSubView(null); }}
                       onBack={() => setMobileSubView(null)}
                       initialTab={mobileSettingsTab}
+                      selectedYear={selectedYear}
+                      currentCalendarYear={currentCalendarYear}
                       leaveConfigs={leaveConfigs}
                       quotas={quotas}
                       leaveNames={leaveNames}
@@ -315,6 +321,7 @@ export default function MobileFloatingDock({
                 totalAnnualBankRemaining={totalAnnualBankRemaining}
                 lopUsedThisYear={lopUsedThisYear}
                 bookedDates={bookedDates}
+              yearBookedDatesCount={yearBookedDatesCount}
                 leaves={leaves}
                 mobileLeaveType={mobileLeaveType}
                 setMobileLeaveType={setMobileLeaveType}
@@ -400,6 +407,7 @@ export default function MobileFloatingDock({
               <MobileBottomNav
                 leaves={leaves}
                 bookedDates={bookedDates}
+              yearBookedDatesCount={yearBookedDatesCount}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
                 scrollToTop={scrollToTop}
