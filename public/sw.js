@@ -1,5 +1,42 @@
 // Service Worker for Leave Vault PWA Installation, Auto-Update & Offline Support
-const CACHE_NAME = 'leave-vault-v0.8.11';
+const CACHE_NAME = 'leave-vault-v0.8.15';
+
+// IndexedDB Helper for Background Offline/Notification Attendance
+const IDB_NAME = 'leave-vault-db';
+const IDB_VERSION = 1;
+const IDB_STORE = 'pending_attendance';
+
+function openAttendanceDb() {
+  return new Promise((resolve) => {
+    if (!('indexedDB' in self)) return resolve(null);
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE, { keyPath: 'date' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function recordPendingAttendance(record) {
+  try {
+    const db = await openAttendanceDb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (err) {
+    console.warn('[SW] recordPendingAttendance error:', err);
+    return false;
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -130,48 +167,98 @@ self.addEventListener('notificationclick', (event) => {
   const data = notif.data || {};
   const targetDate = data.date || new Date().toISOString().split('T')[0];
 
+  // Helper to close any pending attendance/reminder notifications in the tray
+  const dismissAttendanceNotifications = async () => {
+    try {
+      const active = await self.registration.getNotifications();
+      active.forEach(n => {
+        if (n.tag && (
+          n.tag.includes('attendance') ||
+          n.tag.includes('reminder') ||
+          n.tag.includes('catchup') ||
+          n.tag.includes('wfh-')
+        )) {
+          n.close();
+        }
+      });
+    } catch (_) {}
+  };
+
   // 1. Direct Background 1-Tap Check-in (ColorOS 16 Live Activity / Fluid Cloud)
   if (action === 'action_wfh' || action === 'action_office') {
     notif.close();
+    dismissAttendanceNotifications();
 
     const isWfh = action === 'action_wfh';
     const statusType = isWfh ? 'wfh' : 'office';
     const statusLabel = isWfh ? 'Work From Home' : 'In-Office';
 
-    // Broadcast update to any active window/tab via BroadcastChannel
+    // A. Store in IndexedDB for robust offline/closed-app persistence
+    const idbPromise = recordPendingAttendance({
+      date: targetDate,
+      statusType,
+      note: statusLabel,
+      userId: data.userId || null,
+      timestamp: Date.now()
+    });
+
+    // B. Broadcast update to any active window/tab via BroadcastChannel
     try {
       const bc = new BroadcastChannel('leave-vault-sync');
-      bc.postMessage({ type: 'LEAVES_UPDATED', todayStr: targetDate, statusType });
+      bc.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', date: targetDate, statusType, note: statusLabel });
       bc.close();
     } catch (_) {}
 
-    // Post to all active clients
+    // C. Post to all active clients
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       clients.forEach(c => {
-        c.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', date: targetDate, statusType });
+        c.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', date: targetDate, statusType, note: statusLabel });
       });
     });
 
-    // Background REST call to Supabase if credentials are provided in data payload
-    const promises = [];
+    // D. Background sync to Supabase (Edge Function service role or Direct REST)
+    const promises = [idbPromise];
     if (data.supabaseUrl && data.supabaseKey && data.userId) {
-      const restPromise = fetch(`${data.supabaseUrl}/rest/v1/leaves`, {
+      const syncPromise = fetch(`${data.supabaseUrl}/functions/v1/send-push`, {
         method: 'POST',
         headers: {
           'apikey': data.supabaseKey,
           'Authorization': `Bearer ${data.supabaseKey}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          user_id: data.userId,
+          action: 'log_attendance',
+          userId: data.userId,
           date: targetDate,
-          type: statusType,
-          duration: 1,
+          leaveType: statusType,
           note: statusLabel
         })
+      }).then(res => {
+        if (!res.ok) throw new Error(`Edge function returned ${res.status}`);
+        return res.json();
+      }).catch(async (edgeErr) => {
+        console.warn('[SW] Edge function log_attendance fallback to direct REST:', edgeErr);
+        const authHeader = data.accessToken ? `Bearer ${data.accessToken}` : `Bearer ${data.supabaseKey}`;
+        return fetch(`${data.supabaseUrl}/rest/v1/leaves?on_conflict=user_id,date`, {
+          method: 'POST',
+          headers: {
+            'apikey': data.supabaseKey,
+            'Authorization': authHeader,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            user_id: data.userId,
+            date: targetDate,
+            leave_type: statusType,
+            status: 'planned',
+            duration: 1,
+            note: statusLabel
+          })
+        });
       }).catch(err => console.warn('[SW] Background leave insert failed:', err));
-      promises.push(restPromise);
+
+      promises.push(syncPromise);
     }
 
     // Display temporary confirmation notification
@@ -196,11 +283,21 @@ self.addEventListener('notificationclick', (event) => {
   // 2. Direct Background Batch Log: All unrecorded days marked as In-Office
   if (action === 'action_all_office') {
     notif.close();
+    dismissAttendanceNotifications();
     const dates = Array.isArray(data.dates) && data.dates.length > 0 ? data.dates : [targetDate];
+
+    // Record each in IndexedDB
+    const idbPromises = dates.map(d => recordPendingAttendance({
+      date: d,
+      statusType: 'office',
+      note: 'In-Office',
+      userId: data.userId || null,
+      timestamp: Date.now()
+    }));
 
     try {
       const bc = new BroadcastChannel('leave-vault-sync');
-      bc.postMessage({ type: 'LEAVES_UPDATED', batch: true, statusType: 'office', dates });
+      bc.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', batch: true, dates, statusType: 'office' });
       bc.close();
     } catch (_) {}
 
@@ -210,27 +307,51 @@ self.addEventListener('notificationclick', (event) => {
       });
     });
 
-    const promises = [];
+    const promises = [...idbPromises];
     if (data.supabaseUrl && data.supabaseKey && data.userId) {
-      for (const d of dates) {
-        const restPromise = fetch(`${data.supabaseUrl}/rest/v1/leaves`, {
-          method: 'POST',
-          headers: {
-            'apikey': data.supabaseKey,
-            'Authorization': `Bearer ${data.supabaseKey}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({
-            user_id: data.userId,
-            date: d,
-            type: 'office',
-            duration: 1,
-            note: 'In-Office'
-          })
-        }).catch(err => console.warn('[SW] Background batch leave insert failed:', err));
-        promises.push(restPromise);
-      }
+      const syncPromise = fetch(`${data.supabaseUrl}/functions/v1/send-push`, {
+        method: 'POST',
+        headers: {
+          'apikey': data.supabaseKey,
+          'Authorization': `Bearer ${data.supabaseKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          action: 'log_attendance',
+          userId: data.userId,
+          dates: dates,
+          leaveType: 'office',
+          note: 'In-Office'
+        })
+      }).then(res => {
+        if (!res.ok) throw new Error(`Edge function returned ${res.status}`);
+        return res.json();
+      }).catch(async (edgeErr) => {
+        console.warn('[SW] Batch Edge function log_attendance fallback to direct REST:', edgeErr);
+        const authHeader = data.accessToken ? `Bearer ${data.accessToken}` : `Bearer ${data.supabaseKey}`;
+        const restPromises = dates.map(d => {
+          return fetch(`${data.supabaseUrl}/rest/v1/leaves?on_conflict=user_id,date`, {
+            method: 'POST',
+            headers: {
+              'apikey': data.supabaseKey,
+              'Authorization': authHeader,
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify({
+              user_id: data.userId,
+              date: d,
+              leave_type: 'office',
+              status: 'planned',
+              duration: 1,
+              note: 'In-Office'
+            })
+          }).catch(err => console.warn('[SW] Background batch leave insert failed for date:', d, err));
+        });
+        return Promise.all(restPromises);
+      });
+
+      promises.push(syncPromise);
     }
 
     const confirmPromise = self.registration.showNotification('Attendance Recorded', {

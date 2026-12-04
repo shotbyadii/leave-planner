@@ -215,6 +215,8 @@ export default function App() {
   const {
     wfhModalOpen,
     setWfhModalOpen,
+    wfhTargetDate,
+    setWfhTargetDate,
     missingAttendanceDays,
     hasPromptedWfh,
     setHasPromptedWfh,
@@ -376,16 +378,28 @@ export default function App() {
     let bc;
     try {
       bc = new BroadcastChannel('leave-vault-sync');
-      bc.onmessage = (event) => {
-        if (event.data?.type === 'LEAVES_UPDATED') {
-          loadLeaves(currentUser);
+      bc.onmessage = async (event) => {
+        if (event.data?.type === 'QUICK_ATTENDANCE_LOGGED') {
+          if (event.data?.batch && Array.isArray(event.data?.dates)) {
+            await handleBatchWfhStatusSelect(event.data.statusType || 'office', event.data.dates);
+          } else if (event.data?.date && event.data?.statusType) {
+            await handleWfhStatusSelect(event.data.statusType, event.data.date);
+          }
+        } else if (event.data?.type === 'LEAVES_UPDATED') {
+          await loadLeaves(currentUser);
         }
       };
     } catch (e) {}
 
-    const handleSwMessage = (event) => {
-      if (event.data?.type === 'QUICK_ATTENDANCE_LOGGED' || event.data?.type === 'LEAVES_UPDATED') {
-        loadLeaves(currentUser);
+    const handleSwMessage = async (event) => {
+      if (event.data?.type === 'QUICK_ATTENDANCE_LOGGED') {
+        if (event.data?.batch && Array.isArray(event.data?.dates)) {
+          await handleBatchWfhStatusSelect(event.data.statusType || 'office', event.data.dates);
+        } else if (event.data?.date && event.data?.statusType) {
+          await handleWfhStatusSelect(event.data.statusType, event.data.date);
+        }
+      } else if (event.data?.type === 'LEAVES_UPDATED') {
+        await loadLeaves(currentUser);
       }
     };
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -398,7 +412,7 @@ export default function App() {
         navigator.serviceWorker.removeEventListener('message', handleSwMessage);
       }
     };
-  }, [currentUser, loadLeaves]);
+  }, [currentUser, loadLeaves, handleWfhStatusSelect, handleBatchWfhStatusSelect]);
 
   // URL search params action handler
   useEffect(() => {
@@ -415,6 +429,10 @@ export default function App() {
         setMobileConfirmOpen(true);
         window.history.replaceState(null, '', window.location.pathname + (window.location.hash || ''));
       } else if (action === 'attendance') {
+        if (targetDate) setWfhTargetDate(targetDate);
+        if (searchParams.get('mode') === 'catchup') {
+          setAttendanceCatchupMode('multi_day');
+        }
         setWfhModalOpen(true);
         window.history.replaceState(null, '', window.location.pathname + (window.location.hash || ''));
       } else if (action === 'tracker') {
@@ -429,7 +447,7 @@ export default function App() {
     } catch (e) {
       console.warn('Error checking URL search parameters:', e);
     }
-  }, [getTodayStr, setPreviewDates, setSelectionStart, setMobileConfirmOpen, setWfhModalOpen]);
+  }, [getTodayStr, setPreviewDates, setSelectionStart, setMobileConfirmOpen, setWfhModalOpen, setWfhTargetDate, setAttendanceCatchupMode]);
 
   // PWA Standalone Detection
   useEffect(() => {

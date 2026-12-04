@@ -14,6 +14,7 @@ import {
   subscribeUserToPush
 } from '../utils/notificationService';
 import { getMissingAttendanceDays } from '../utils/attendanceCatchupUtils';
+import { getPendingAttendance, clearPendingAttendance } from '../utils/pendingAttendance';
 
 export function useAttendanceManager({
   currentUser,
@@ -56,7 +57,7 @@ export function useAttendanceManager({
     });
     setMissingAttendanceDays(missingDays);
 
-    const hasLogToday = (bookedDates || []).some(b => b && b.date === todayStr);
+    const hasLogToday = (bookedDates || []).some(b => b && b.date === todayStr) || Boolean(localStorage.getItem(`attendance_logged_${todayStr}`));
 
     const now = new Date();
     const currentHour = now.getHours();
@@ -168,6 +169,19 @@ export function useAttendanceManager({
     checkAndTriggerAttendancePrompt();
 
     const handleSyncAndCheck = async () => {
+      // Drain any offline/background attendance logged from notifications
+      try {
+        const pending = await getPendingAttendance();
+        if (pending && pending.length > 0) {
+          for (const item of pending) {
+            await handleWfhStatusSelect(item.statusType, item.date);
+            await clearPendingAttendance(item.date);
+          }
+        }
+      } catch (err) {
+        console.warn('[useAttendanceManager] Pending attendance sync error:', err);
+      }
+
       if (currentUser?.id || isDemoMode) {
         if (loadLeaves) await loadLeaves(currentUser);
       }
@@ -221,6 +235,11 @@ export function useAttendanceManager({
     // Optimistically update missing attendance days immediately
     setMissingAttendanceDays(prev => prev.filter(d => d !== targetDate));
 
+    // Mark today as logged in localStorage to prevent notification re-prompting
+    localStorage.setItem(`notif_daily_prompt_${targetDate}`, 'true');
+    localStorage.setItem(`notif_followup_reminder_${targetDate}`, 'true');
+    localStorage.setItem(`attendance_logged_${targetDate}`, statusType);
+
     const note = isWfh ? 'Work From Home' : (isOffice ? 'In-Office' : (isLop ? 'Unpaid Leave (LOP)' : (activeCfg?.name || leaveNames[statusType] || statusType.toUpperCase())));
     await addLeave(targetDate, statusType, note, null, 1, currentUser?.id);
     if (loadLeaves) await loadLeaves();
@@ -265,6 +284,12 @@ export function useAttendanceManager({
     const activeCfg = isLop ? LOP_CONFIG : (Array.isArray(leaveConfigs) ? leaveConfigs.find(c => c.id === statusType) : null);
     // Optimistically update missing attendance days immediately
     setMissingAttendanceDays(prev => prev.filter(d => !targetDates.includes(d)));
+
+    targetDates.forEach(d => {
+      localStorage.setItem(`notif_daily_prompt_${d}`, 'true');
+      localStorage.setItem(`notif_followup_reminder_${d}`, 'true');
+      localStorage.setItem(`attendance_logged_${d}`, statusType);
+    });
 
     const note = isWfh ? 'Work From Home' : (isOffice ? 'In-Office' : (isLop ? 'Unpaid Leave (LOP)' : (activeCfg?.name || leaveNames[statusType] || statusType.toUpperCase())));
 

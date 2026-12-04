@@ -2,6 +2,19 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.8.15] - 2026-11-20
+### Fixed
+- **Notification Action Check-in Logging & Redundant Prompting**:
+  - Resolved issue where tapping notification action buttons ("🏠 WFH" or "🏢 Office") failed to log attendance to the database and repeatedly re-prompted the user:
+    - **PostgREST Schema Alignment**: Corrected column payload mapping in [`public/sw.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/sw.js) from `type` to `leave_type` and added `?on_conflict=user_id,date` with `Prefer: resolution=merge-duplicates,return=minimal`.
+    - **Direct Client Action Execution**: Updated [`src/App.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/App.jsx) to directly invoke `handleWfhStatusSelect` and `handleBatchWfhStatusSelect` upon receiving `QUICK_ATTENDANCE_LOGGED` messages from the ServiceWorker or BroadcastChannel, properly updating application state, quota counters, and calendar views.
+    - **Service Role Edge Function Check-in Handler**: Enhanced `send-push` Edge Function with `action: 'log_attendance'` to securely upsert attendance records into `leaves` and update `push_subscriptions` idempotency markers even when the main app is closed.
+    - **Offline & Closed-App IndexedDB Queue**: Implemented [`src/utils/pendingAttendance.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/utils/pendingAttendance.js) and integrated background IndexedDB recording in the Service Worker; automatically drains and registers pending check-ins when the app launches or returns to the foreground.
+    - **Stale Notification Tray Cleanup**: Tapping WFH or Office now proactively queries `registration.getNotifications()` and clears all existing attendance, reminder, and catch-up notifications from the system notification tray.
+    - **Session Token Relay & Idempotency Flags**: Attached active user JWT `accessToken` to notification options in [`src/utils/notificationService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/utils/notificationService.js) and established immediate `attendance_logged_<date>` localStorage flags to eliminate notification re-prompting.
+
+---
+
 ## [v0.8.14] - 2026-11-13
 ### Fixed
 - **Multi-Day Attendance Check-in Optimistic Status & Stack Stability**:

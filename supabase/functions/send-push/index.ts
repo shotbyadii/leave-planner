@@ -39,6 +39,53 @@ Deno.serve(async (req: Request) => {
 
     const action = body.action || "test";
 
+    if (action === "log_attendance") {
+      const targetUserId = body.userId;
+      const leaveType = body.leaveType || body.statusType || "office";
+      const note = body.note || (leaveType === "wfh" ? "Work From Home" : "In-Office");
+      const dates: string[] = Array.isArray(body.dates) && body.dates.length > 0
+        ? body.dates
+        : (body.date ? [body.date] : []);
+
+      if (!targetUserId || dates.length === 0) {
+        return new Response(
+          JSON.stringify({ error: "Missing required fields: userId and date(s)" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const rows = dates.map(d => ({
+        user_id: targetUserId,
+        date: d,
+        leave_type: leaveType,
+        status: "planned",
+        duration: 1,
+        note: note
+      }));
+
+      const { data: upsertData, error: upsertError } = await supabase
+        .from("leaves")
+        .upsert(rows, { onConflict: "user_id,date" });
+
+      if (upsertError) {
+        console.error("log_attendance upsert error:", upsertError);
+        throw upsertError;
+      }
+
+      // Update push_subscriptions to mark prompted and reminded today
+      for (const d of dates) {
+        await supabase
+          .from("push_subscriptions")
+          .update({ last_prompt_date: d, last_reminder_date: d })
+          .eq("user_id", targetUserId);
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, count: rows.length, data: upsertData }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (action === "test") {
       const targetUserId = body.userId;
       let query = supabase.from("push_subscriptions").select("*");
@@ -193,7 +240,18 @@ Deno.serve(async (req: Request) => {
           icon: "/app-icon-192.png",
           badge: "/app-icon-192.png",
           tag: isReminder ? `wfh-reminder-${localDateStr}` : `wfh-checkin-${localDateStr}`,
-          data: { url: `/?action=attendance&date=${localDateStr}`, date: localDateStr }
+          actions: [
+            { action: 'action_wfh', title: '🏠 WFH' },
+            { action: 'action_office', title: '🏢 Office' },
+            { action: 'action_leave', title: '🌴 Leave' }
+          ],
+          data: {
+            url: `/?action=attendance&date=${localDateStr}`,
+            date: localDateStr,
+            userId: sub.user_id,
+            supabaseUrl,
+            supabaseKey: Deno.env.get("SUPABASE_ANON_KEY") || ""
+          }
         });
 
         const pushSubscription = {

@@ -257,6 +257,18 @@ export const showAttendanceLiveActivity = async ({ dateStr = null, userId = null
 
   const effectiveDate = dateStr || new Date().toISOString().split('T')[0];
 
+  let effectiveUserId = userId;
+  let accessToken = null;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.id && !effectiveUserId) {
+      effectiveUserId = session.user.id;
+    }
+    if (session?.access_token) {
+      accessToken = session.access_token;
+    }
+  } catch (_) {}
+
   let dateLabel = 'today';
   try {
     const [y, m, d] = effectiveDate.split('-').map(Number);
@@ -283,7 +295,8 @@ export const showAttendanceLiveActivity = async ({ dateStr = null, userId = null
     data: {
       url: `/?action=attendance&date=${effectiveDate}`,
       date: effectiveDate,
-      userId: userId || null,
+      userId: effectiveUserId || null,
+      accessToken: accessToken || null,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
       supabaseKey: import.meta.env.VITE_SUPABASE_ANON_KEY
     }
@@ -302,6 +315,18 @@ export const showAttendanceReminderNotification = async ({ dateStr = null, userI
   }
 
   const effectiveDate = dateStr || new Date().toISOString().split('T')[0];
+
+  let effectiveUserId = userId;
+  let accessToken = null;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.id && !effectiveUserId) {
+      effectiveUserId = session.user.id;
+    }
+    if (session?.access_token) {
+      accessToken = session.access_token;
+    }
+  } catch (_) {}
 
   let dateLabel = 'today';
   try {
@@ -329,7 +354,8 @@ export const showAttendanceReminderNotification = async ({ dateStr = null, userI
     data: {
       url: `/?action=attendance&date=${effectiveDate}`,
       date: effectiveDate,
-      userId: userId || null,
+      userId: effectiveUserId || null,
+      accessToken: accessToken || null,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
       supabaseKey: import.meta.env.VITE_SUPABASE_ANON_KEY
     }
@@ -344,6 +370,18 @@ export const showAttendanceReminderNotification = async ({ dateStr = null, userI
  */
 export const showAttendanceCatchupNotification = async ({ count = 1, unloggedDates = [], userId = null } = {}) => {
   if (!isNotificationSupported()) return false;
+
+  let effectiveUserId = userId;
+  let accessToken = null;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.id && !effectiveUserId) {
+      effectiveUserId = session.user.id;
+    }
+    if (session?.access_token) {
+      accessToken = session.access_token;
+    }
+  } catch (_) {}
 
   const title = 'Attendance Catch-up';
   const body = count === 1 
@@ -365,7 +403,8 @@ export const showAttendanceCatchupNotification = async ({ count = 1, unloggedDat
     data: {
       url: '/?action=attendance&mode=catchup',
       dates: unloggedDates,
-      userId: userId || null,
+      userId: effectiveUserId || null,
+      accessToken: accessToken || null,
       supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
       supabaseKey: import.meta.env.VITE_SUPABASE_ANON_KEY
     }
