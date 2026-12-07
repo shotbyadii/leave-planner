@@ -32,6 +32,7 @@ export function useAttendanceManager({
 }) {
   const [wfhModalOpen, setWfhModalOpen] = useState(false);
   const [wfhTargetDate, setWfhTargetDate] = useState(null);
+  const [pendingNotifAction, setPendingNotifAction] = useState(null);
   const [missingAttendanceDays, setMissingAttendanceDays] = useState([]);
   const [hasPromptedWfh, setHasPromptedWfh] = useState(false);
   const [wfhPromptHour, setWfhPromptHour] = useState(() => localStorage.getItem('wfh_prompt_hour') || '12');
@@ -157,10 +158,10 @@ export function useAttendanceManager({
       mode: attendanceCatchupMode
     });
     setMissingAttendanceDays(missing);
-    if (missing.length === 0 && wfhModalOpen) {
+    if (missing.length === 0 && wfhModalOpen && !pendingNotifAction) {
       setWfhModalOpen(false);
     }
-  }, [isLeavesLoaded, bookedDates, holidays, wfhPromptHour, devDateStr, attendanceCatchupMode, wfhModalOpen]);
+  }, [isLeavesLoaded, bookedDates, holidays, wfhPromptHour, devDateStr, attendanceCatchupMode, wfhModalOpen, pendingNotifAction]);
 
   // Sync listener and interval checks
   useEffect(() => {
@@ -321,6 +322,8 @@ export function useAttendanceManager({
     setWfhModalOpen,
     wfhTargetDate,
     setWfhTargetDate,
+    pendingNotifAction,
+    setPendingNotifAction,
     missingAttendanceDays,
     setMissingAttendanceDays,
     hasPromptedWfh,

@@ -49,7 +49,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
     let animId = null;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const BIN_SIZE = 6;
     const MAX_DRIFT_HEIGHT = 8.5;
@@ -182,6 +182,10 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
     };
 
     const loop = () => {
+      if (document.hidden) {
+        animId = requestAnimationFrame(loop);
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
 
       const headerRect = headerRef?.current?.getBoundingClientRect();

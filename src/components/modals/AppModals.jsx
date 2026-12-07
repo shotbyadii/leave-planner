@@ -51,6 +51,9 @@ export default function AppModals({
   // Attendance Check-in
   wfhModalOpen,
   setWfhModalOpen,
+  wfhTargetDate,
+  pendingNotifAction,
+  setPendingNotifAction,
   isTutorialActive,
   setIsTutorialActive,
   tutorialStepIndex,
@@ -243,13 +246,19 @@ export default function AppModals({
       {/* Daily Attendance Check-in Modal */}
       <WfhCheckinModal
         isOpen={wfhModalOpen && !isTutorialActive && !onboardingOpen && !showSplash}
-        onClose={() => setWfhModalOpen(false)}
+        onClose={() => {
+          setPendingNotifAction?.(null);
+          setWfhModalOpen(false);
+        }}
         onSelectStatus={handleWfhStatusSelect}
         onBatchSelectStatus={handleBatchWfhStatusSelect}
         onMarkLeave={handleWfhMarkLeave}
         wfhUsedThisMonth={wfhUsedThisMonth}
         maxWfh={10}
         todayStr={currentTodayStr}
+        targetDate={wfhTargetDate}
+        pendingNotifAction={pendingNotifAction}
+        onClearPendingNotifAction={() => setPendingNotifAction?.(null)}
         missingDays={missingAttendanceDays}
         bookedDates={bookedDates}
         leaveConfigs={leaveConfigs}

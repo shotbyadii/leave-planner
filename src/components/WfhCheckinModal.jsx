@@ -31,6 +31,9 @@ const WfhCheckinModal = ({
   wfhUsedThisMonth = 0, 
   maxWfh = 10,
   todayStr = '',
+  targetDate = null,
+  pendingNotifAction = null,
+  onClearPendingNotifAction = null,
   missingDays = [], // Array of YYYY-MM-DD strings
   bookedDates = [],
   leaveConfigs = null,
@@ -70,8 +73,13 @@ const WfhCheckinModal = ({
       ? missingDays.filter(d => !bookedSet.has(d))
       : (todayStr && !bookedSet.has(todayStr) ? [todayStr] : []);
 
+    const focusDate = pendingNotifAction?.date || targetDate;
+    if (focusDate && !bookedSet.has(focusDate) && !candidateDays.includes(focusDate)) {
+      return [...candidateDays, focusDate].sort();
+    }
+
     return candidateDays;
-  }, [missingDays, bookedDates, todayStr]);
+  }, [missingDays, bookedDates, todayStr, targetDate, pendingNotifAction?.date]);
 
   // Keep sessionDays stable once the modal opens, preventing auto-swipe card jumping as entries are saved to DB
   useEffect(() => {
@@ -107,6 +115,56 @@ const WfhCheckinModal = ({
     frozenStackRef.current = dayStack;
   }
   const effectiveDayStack = isOpen && dayStack.length > 0 ? dayStack : frozenStackRef.current;
+
+  // Auto-trigger notification action inside the open Attendance Modal so user sees it execute & complete
+  useEffect(() => {
+    if (!isOpen || !pendingNotifAction || selectedAction || effectiveDayStack.length === 0) return;
+
+    const { statusType, date, dates } = pendingNotifAction;
+    const focusDate = date || targetDate;
+    if (focusDate) {
+      const idx = effectiveDayStack.indexOf(focusDate);
+      if (idx !== -1 && idx !== activeCardIndex) {
+        setActiveCardIndex(idx);
+      }
+    }
+
+    const timer = setTimeout(() => {
+      if (statusType === 'wfh') {
+        hapticYes();
+        setSelectedAction('wfh');
+      } else if (statusType === 'office') {
+        hapticYes();
+        setSelectedAction('office');
+      } else if (statusType === 'all_office') {
+        hapticYes();
+        const batchDates = Array.isArray(dates) && dates.length > 0 ? dates : effectiveDayStack;
+        if (onBatchSelectStatus) {
+          onBatchSelectStatus('office', batchDates);
+        }
+        onClose?.();
+      } else if (statusType === 'leave') {
+        hapticLight();
+        if (onMarkLeave) {
+          onMarkLeave(focusDate || effectiveDayStack[0]);
+        }
+      }
+      onClearPendingNotifAction?.();
+    }, 320);
+
+    return () => clearTimeout(timer);
+  }, [
+    isOpen,
+    pendingNotifAction,
+    selectedAction,
+    effectiveDayStack,
+    activeCardIndex,
+    targetDate,
+    onBatchSelectStatus,
+    onMarkLeave,
+    onClose,
+    onClearPendingNotifAction
+  ]);
 
   // Measure carousel card width so adjacent cards sit at an exact pixel stride
   useEffect(() => {

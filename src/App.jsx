@@ -244,6 +244,8 @@ export default function App() {
     setWfhModalOpen,
     wfhTargetDate,
     setWfhTargetDate,
+    pendingNotifAction,
+    setPendingNotifAction,
     missingAttendanceDays,
     hasPromptedWfh,
     setHasPromptedWfh,
@@ -430,7 +432,22 @@ export default function App() {
     } catch (e) {}
 
     const handleSwMessage = async (event) => {
-      if (event.data?.type === 'QUICK_ATTENDANCE_LOGGED') {
+      if (event.data?.type === 'TRIGGER_ATTENDANCE_ACTION') {
+        const d = event.data.date || getTodayStr();
+        if (d) setWfhTargetDate(d);
+        if (event.data.mode === 'catchup') {
+          setAttendanceCatchupMode('multi_day');
+        }
+        if (event.data.statusType) {
+          setPendingNotifAction({
+            statusType: event.data.statusType,
+            date: d,
+            dates: event.data.dates
+          });
+        }
+        setActiveTab('calendar');
+        setWfhModalOpen(true);
+      } else if (event.data?.type === 'QUICK_ATTENDANCE_LOGGED') {
         if (event.data?.batch && Array.isArray(event.data?.dates)) {
           await handleBatchWfhStatusSelect(event.data.statusType || 'office', event.data.dates);
         } else if (event.data?.date && event.data?.statusType) {
@@ -450,7 +467,7 @@ export default function App() {
         navigator.serviceWorker.removeEventListener('message', handleSwMessage);
       }
     };
-  }, [currentUser, loadLeaves, handleWfhStatusSelect, handleBatchWfhStatusSelect]);
+  }, [currentUser, loadLeaves, handleWfhStatusSelect, handleBatchWfhStatusSelect, getTodayStr, setWfhTargetDate, setPendingNotifAction, setWfhModalOpen, setAttendanceCatchupMode]);
 
   // URL search params action handler
   useEffect(() => {
@@ -458,6 +475,8 @@ export default function App() {
       const searchParams = new URLSearchParams(window.location.search);
       const action = searchParams.get('action');
       const targetDate = searchParams.get('date');
+      const statusParam = searchParams.get('status');
+      const datesParam = searchParams.get('dates');
 
       if (action === 'leave') {
         const d = targetDate || getTodayStr();
@@ -467,10 +486,19 @@ export default function App() {
         setMobileConfirmOpen(true);
         window.history.replaceState(null, '', window.location.pathname + (window.location.hash || ''));
       } else if (action === 'attendance') {
+        const d = targetDate || getTodayStr();
         if (targetDate) setWfhTargetDate(targetDate);
         if (searchParams.get('mode') === 'catchup') {
           setAttendanceCatchupMode('multi_day');
         }
+        if (statusParam) {
+          setPendingNotifAction({
+            statusType: statusParam,
+            date: d,
+            dates: datesParam ? datesParam.split(',').filter(Boolean) : undefined
+          });
+        }
+        setActiveTab('calendar');
         setWfhModalOpen(true);
         window.history.replaceState(null, '', window.location.pathname + (window.location.hash || ''));
       } else if (action === 'tracker') {
@@ -942,6 +970,9 @@ export default function App() {
         tutorialCustomName={tutorialCustomName}
         wfhModalOpen={wfhModalOpen}
         setWfhModalOpen={setWfhModalOpen}
+        wfhTargetDate={wfhTargetDate}
+        pendingNotifAction={pendingNotifAction}
+        setPendingNotifAction={setPendingNotifAction}
         isTutorialActive={isTutorialActive}
         setIsTutorialActive={setIsTutorialActive}
         tutorialStepIndex={tutorialStepIndex}

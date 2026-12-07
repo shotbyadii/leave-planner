@@ -1,5 +1,5 @@
 // Service Worker for Leave Vault PWA Installation, Auto-Update & Offline Support
-const CACHE_NAME = 'leave-vault-v0.8.15';
+const CACHE_NAME = 'leave-vault-v0.9.1';
 
 // IndexedDB Helper for Background Offline/Notification Attendance
 const IDB_NAME = 'leave-vault-db';
@@ -184,224 +184,60 @@ self.addEventListener('notificationclick', (event) => {
     } catch (_) {}
   };
 
-  // 1. Direct Background 1-Tap Check-in (ColorOS 16 Live Activity / Fluid Cloud)
-  if (action === 'action_wfh' || action === 'action_office') {
-    notif.close();
-    dismissAttendanceNotifications();
-
-    const isWfh = action === 'action_wfh';
-    const statusType = isWfh ? 'wfh' : 'office';
-    const statusLabel = isWfh ? 'Work From Home' : 'In-Office';
-
-    // A. Store in IndexedDB for robust offline/closed-app persistence
-    const idbPromise = recordPendingAttendance({
-      date: targetDate,
-      statusType,
-      note: statusLabel,
-      userId: data.userId || null,
-      timestamp: Date.now()
-    });
-
-    // B. Broadcast update to any active window/tab via BroadcastChannel
-    try {
-      const bc = new BroadcastChannel('leave-vault-sync');
-      bc.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', date: targetDate, statusType, note: statusLabel });
-      bc.close();
-    } catch (_) {}
-
-    // C. Post to all active clients
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      clients.forEach(c => {
-        c.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', date: targetDate, statusType, note: statusLabel });
-      });
-    });
-
-    // D. Background sync to Supabase (Edge Function service role or Direct REST)
-    const promises = [idbPromise];
-    if (data.supabaseUrl && data.supabaseKey && data.userId) {
-      const syncPromise = fetch(`${data.supabaseUrl}/functions/v1/send-push`, {
-        method: 'POST',
-        headers: {
-          'apikey': data.supabaseKey,
-          'Authorization': `Bearer ${data.supabaseKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          action: 'log_attendance',
-          userId: data.userId,
-          date: targetDate,
-          leaveType: statusType,
-          note: statusLabel
-        })
-      }).then(res => {
-        if (!res.ok) throw new Error(`Edge function returned ${res.status}`);
-        return res.json();
-      }).catch(async (edgeErr) => {
-        console.warn('[SW] Edge function log_attendance fallback to direct REST:', edgeErr);
-        const authHeader = data.accessToken ? `Bearer ${data.accessToken}` : `Bearer ${data.supabaseKey}`;
-        return fetch(`${data.supabaseUrl}/rest/v1/leaves?on_conflict=user_id,date`, {
-          method: 'POST',
-          headers: {
-            'apikey': data.supabaseKey,
-            'Authorization': authHeader,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify({
-            user_id: data.userId,
-            date: targetDate,
-            leave_type: statusType,
-            status: 'planned',
-            duration: 1,
-            note: statusLabel
-          })
-        });
-      }).catch(err => console.warn('[SW] Background leave insert failed:', err));
-
-      promises.push(syncPromise);
-    }
-
-    // Display temporary confirmation notification
-    const confirmPromise = self.registration.showNotification('Leave Vault', {
-      body: `✅ Recorded as ${statusLabel} for ${targetDate}`,
-      icon: '/app-icon-192.png',
-      badge: '/app-icon-192.png',
-      tag: 'leave-vault-attendance-confirmed',
-      renotify: true
-    }).then(() => {
-      setTimeout(async () => {
-        const activeNotifs = await self.registration.getNotifications({ tag: 'leave-vault-attendance-confirmed' });
-        activeNotifs.forEach(n => n.close());
-      }, 2500);
-    });
-    promises.push(confirmPromise);
-
-    event.waitUntil(Promise.all(promises));
-    return;
-  }
-
-  // 2. Direct Background Batch Log: All unrecorded days marked as In-Office
-  if (action === 'action_all_office') {
-    notif.close();
-    dismissAttendanceNotifications();
-    const dates = Array.isArray(data.dates) && data.dates.length > 0 ? data.dates : [targetDate];
-
-    // Record each in IndexedDB
-    const idbPromises = dates.map(d => recordPendingAttendance({
-      date: d,
-      statusType: 'office',
-      note: 'In-Office',
-      userId: data.userId || null,
-      timestamp: Date.now()
-    }));
-
-    try {
-      const bc = new BroadcastChannel('leave-vault-sync');
-      bc.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', batch: true, dates, statusType: 'office' });
-      bc.close();
-    } catch (_) {}
-
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      clients.forEach(c => {
-        c.postMessage({ type: 'QUICK_ATTENDANCE_LOGGED', batch: true, dates, statusType: 'office' });
-      });
-    });
-
-    const promises = [...idbPromises];
-    if (data.supabaseUrl && data.supabaseKey && data.userId) {
-      const syncPromise = fetch(`${data.supabaseUrl}/functions/v1/send-push`, {
-        method: 'POST',
-        headers: {
-          'apikey': data.supabaseKey,
-          'Authorization': `Bearer ${data.supabaseKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          action: 'log_attendance',
-          userId: data.userId,
-          dates: dates,
-          leaveType: 'office',
-          note: 'In-Office'
-        })
-      }).then(res => {
-        if (!res.ok) throw new Error(`Edge function returned ${res.status}`);
-        return res.json();
-      }).catch(async (edgeErr) => {
-        console.warn('[SW] Batch Edge function log_attendance fallback to direct REST:', edgeErr);
-        const authHeader = data.accessToken ? `Bearer ${data.accessToken}` : `Bearer ${data.supabaseKey}`;
-        const restPromises = dates.map(d => {
-          return fetch(`${data.supabaseUrl}/rest/v1/leaves?on_conflict=user_id,date`, {
-            method: 'POST',
-            headers: {
-              'apikey': data.supabaseKey,
-              'Authorization': authHeader,
-              'Content-Type': 'application/json',
-              'Prefer': 'resolution=merge-duplicates,return=minimal'
-            },
-            body: JSON.stringify({
-              user_id: data.userId,
-              date: d,
-              leave_type: 'office',
-              status: 'planned',
-              duration: 1,
-              note: 'In-Office'
-            })
-          }).catch(err => console.warn('[SW] Background batch leave insert failed for date:', d, err));
-        });
-        return Promise.all(restPromises);
-      });
-
-      promises.push(syncPromise);
-    }
-
-    const confirmPromise = self.registration.showNotification('Attendance Recorded', {
-      body: `✅ Recorded ${dates.length} day${dates.length === 1 ? '' : 's'} as In-Office`,
-      icon: '/app-icon-192.png',
-      badge: '/app-icon-192.png',
-      tag: 'leave-vault-attendance-confirmed',
-      renotify: true
-    }).then(() => {
-      setTimeout(async () => {
-        const activeNotifs = await self.registration.getNotifications({ tag: 'leave-vault-attendance-confirmed' });
-        activeNotifs.forEach(n => n.close());
-      }, 2500);
-    });
-    promises.push(confirmPromise);
-
-    event.waitUntil(Promise.all(promises));
-    return;
-  }
-
-  // 3. Navigation & Deep Linking Actions
   notif.close();
+
   let targetUrl = '/';
-  if (action === 'action_leave') {
-    targetUrl = `/?action=leave&date=${targetDate}`;
+  let swActionMessage = null;
+
+  if (action === 'action_wfh' || action === 'action_office') {
+    const statusType = action === 'action_wfh' ? 'wfh' : 'office';
+    targetUrl = `/?action=attendance&status=${statusType}&date=${targetDate}`;
+    swActionMessage = { type: 'TRIGGER_ATTENDANCE_ACTION', statusType, date: targetDate };
+  } else if (action === 'action_all_office') {
+    const dates = Array.isArray(data.dates) && data.dates.length > 0 ? data.dates : [targetDate];
+    targetUrl = `/?action=attendance&mode=catchup&status=all_office&dates=${encodeURIComponent(dates.join(','))}`;
+    swActionMessage = { type: 'TRIGGER_ATTENDANCE_ACTION', statusType: 'all_office', dates, date: targetDate };
+  } else if (action === 'action_leave') {
+    targetUrl = `/?action=attendance&status=leave&date=${targetDate}`;
+    swActionMessage = { type: 'TRIGGER_ATTENDANCE_ACTION', statusType: 'leave', date: targetDate };
   } else if (action === 'action_catchup_review') {
     targetUrl = '/?action=attendance&mode=catchup';
+    swActionMessage = { type: 'TRIGGER_ATTENDANCE_ACTION', statusType: null, mode: 'catchup', date: targetDate };
   } else if (action === 'action_view_plan' || action === 'action_view_tracker') {
     targetUrl = '/?action=tracker';
   } else if (action === 'action_view_calendar') {
     targetUrl = '/?action=calendar';
   } else {
     targetUrl = data.url || `/?action=attendance&date=${targetDate}`;
+    if (targetUrl.includes('action=attendance')) {
+      swActionMessage = { type: 'TRIGGER_ATTENDANCE_ACTION', statusType: null, date: targetDate };
+    }
   }
 
-  // Focus existing open window or open a new one
+  // Dismiss stale attendance/reminder notifications, then focus existing window or open a new one
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ('focus' in client) {
-          if ('navigate' in client) {
-            client.navigate(targetUrl);
+    Promise.all([
+      action && (action.includes('wfh') || action.includes('office') || action.includes('leave') || action.includes('catchup'))
+        ? dismissAttendanceNotifications()
+        : Promise.resolve(),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+        for (const client of clientList) {
+          if ('focus' in client) {
+            if (swActionMessage) {
+              client.postMessage(swActionMessage);
+              return client.focus();
+            }
+            if ('navigate' in client) {
+              client.navigate(targetUrl);
+            }
+            return client.focus();
           }
-          return client.focus();
         }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-    })
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+      })
+    ])
   );
 });
 

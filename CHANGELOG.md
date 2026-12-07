@@ -2,6 +2,14 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.1] - 2026-12-07
+### Changed
+- **Notification Action Deep-Link into Attendance Modal**:
+  - Updated [`public/sw.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/sw.js) so tapping any attendance notification action (`🏠 WFH`, `🏢 Office`, `🌴 Leave`, `🏢 All Office`, or `🗂️ Review`) dismisses stale attendance notifications, opens or focuses the app, and dispatches `TRIGGER_ATTENDANCE_ACTION` (or URL params `/?action=attendance&status=...`).
+  - Updated [`useAttendanceManager.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useAttendanceManager.js), [`App.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/App.jsx), [`AppModals.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/modals/AppModals.jsx), and [`WfhCheckinModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/WfhCheckinModal.jsx) so the Attendance Modal opens and visibly executes the chosen action (including the `AppleBalanceTicker` animation, quota update, and auto-advance/dismissal).
+
+---
+
 ## [v0.9.0] - 2026-12-04
 ### Added
 - **2027 Year Transition, Previous Year Archive & New Year Rewind**:
