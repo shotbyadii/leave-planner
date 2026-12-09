@@ -1,5 +1,5 @@
 // Service Worker for Leave Vault PWA Installation, Auto-Update & Offline Support
-const CACHE_NAME = 'leave-vault-v0.9.1';
+const CACHE_NAME = 'leave-vault-v0.9.2';
 
 // IndexedDB Helper for Background Offline/Notification Attendance
 const IDB_NAME = 'leave-vault-db';
@@ -65,6 +65,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  // Never cache localhost dev / Vite HMR module requests
+  const reqUrl = new URL(event.request.url);
+  if (
+    reqUrl.hostname === 'localhost' ||
+    reqUrl.hostname === '127.0.0.1' ||
+    reqUrl.pathname.startsWith('/src/') ||
+    reqUrl.pathname.startsWith('/@') ||
+    reqUrl.pathname.includes('node_modules')
+  ) {
+    return;
+  }
 
   // Network-first strategy for HTML navigations: ensures PWA loads latest deployed bundle when online
   if (event.request.mode === 'navigate') {

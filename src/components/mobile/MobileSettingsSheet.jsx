@@ -4,8 +4,9 @@ import {
   ChevronLeft, X, SlidersHorizontal, Sparkles, Clock, FileText, 
   Check, Save, Plus, Trash2, Edit3, AlertTriangle, Key, ExternalLink, 
   Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, Download, 
-  FileSpreadsheet, Upload, Info, Heart, Bell
+  FileSpreadsheet, Upload, Info, Heart, Bell, RotateCw, Search
 } from 'lucide-react';
+import { AiProviderLogo } from '../AiProviderLogo';
 import SegmentedPolicyTabs from '../SegmentedPolicyTabs';
 import AppleWheelPicker from '../AppleWheelPicker';
 import HolidayManager from '../HolidayManager';
@@ -15,6 +16,17 @@ import { deriveShortCode } from '../../services/leaveConfigService';
 import { getSpecialBenefitIcon, BENEFIT_ICON_PRESETS } from '../../utils/specialBenefitUtils';
 import { 
   AVAILABLE_MODELS, 
+  AI_PROVIDERS,
+  OPENSOURCE_PRESETS,
+  detectProviderFromKey,
+  getStoredAiProvider,
+  setStoredAiProvider,
+  getStoredCustomBaseUrl,
+  setStoredCustomBaseUrl,
+  getCachedProviderModels,
+  clearCachedProviderModels,
+  fetchAvailableModels,
+  testAiConnection,
   getStoredGeminiApiKey, 
   setStoredGeminiApiKey, 
   getStoredGeminiModel, 
@@ -71,11 +83,103 @@ export default function MobileSettingsSheet({
 
   // AI & Backup state
   const [mobileToast, setMobileToast] = useState('');
+  const [mobileAiProvider, setMobileAiProvider] = useState(() => getStoredAiProvider());
+  const [mobileCustomBaseUrl, setMobileCustomBaseUrl] = useState(() => getStoredCustomBaseUrl());
   const [mobileGeminiKey, setMobileGeminiKey] = useState(() => getStoredGeminiApiKey());
-  const [mobileSelectedModel, setMobileSelectedModel] = useState(() => getStoredGeminiModel());
+  const [mobileSelectedModel, setMobileSelectedModel] = useState(() => (getStoredGeminiApiKey() ? getStoredGeminiModel() : ''));
+  const [mobileDynamicModels, setMobileDynamicModels] = useState(() => {
+    const key = getStoredGeminiApiKey();
+    if (!key) return [];
+    const p = getStoredAiProvider();
+    return getCachedProviderModels(p) || [];
+  });
+  const [mobileModelsSource, setMobileModelsSource] = useState(() => (getStoredGeminiApiKey() && getCachedProviderModels(getStoredAiProvider()) ? 'live' : 'none'));
+  const [mobileLoadingModels, setMobileLoadingModels] = useState(false);
+  const [mobileModelsFetchError, setMobileModelsFetchError] = useState('');
+  const [mobileModelSearch, setMobileModelSearch] = useState('');
   const [mobileShowKeyPlain, setMobileShowKeyPlain] = useState(false);
   const [mobileTestingGemini, setMobileTestingGemini] = useState(false);
   const [mobileTestGeminiResult, setMobileTestGeminiResult] = useState(null);
+
+  const mobileHasActiveKey = Boolean(mobileGeminiKey.trim() || (mobileAiProvider === 'opensource' && mobileCustomBaseUrl.includes('localhost')));
+
+  const loadMobileModelsForProvider = async (prov, key, base) => {
+    const trimmed = (key || '').trim();
+    if (!trimmed && !(prov === 'opensource' && base && base.includes('localhost'))) {
+      setMobileDynamicModels([]);
+      setMobileModelsSource('none');
+      setMobileModelsFetchError('');
+      setMobileSelectedModel('');
+      return;
+    }
+    setMobileLoadingModels(true);
+    setMobileModelsFetchError('');
+    const result = await fetchAvailableModels({ provider: prov, apiKey: trimmed, baseUrl: base });
+    setMobileDynamicModels(result.models);
+    setMobileModelsSource(result.source);
+    if (result.error) setMobileModelsFetchError(result.error);
+    if (result.models.length > 0 && !result.models.some((m) => m.id === mobileSelectedModel)) {
+      setMobileSelectedModel(result.models[0].id);
+    } else if (result.models.length === 0) {
+      setMobileSelectedModel('');
+    }
+    setMobileLoadingModels(false);
+  };
+
+  useEffect(() => {
+    if (mobileSettingsTab !== 'ai') return;
+    if (!mobileHasActiveKey) {
+      setMobileDynamicModels([]);
+      setMobileModelsSource('none');
+      setMobileModelsFetchError('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      loadMobileModelsForProvider(mobileAiProvider, mobileGeminiKey, mobileCustomBaseUrl);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [mobileSettingsTab, mobileAiProvider, mobileGeminiKey, mobileCustomBaseUrl]);
+
+  const handleMobileApiKeyChange = (val) => {
+    setMobileGeminiKey(val);
+    setMobileTestGeminiResult(null);
+    if (!val.trim()) {
+      setMobileDynamicModels([]);
+      setMobileModelsSource('none');
+      setMobileModelsFetchError('');
+      setMobileSelectedModel('');
+      setMobileModelSearch('');
+      clearCachedProviderModels();
+      return;
+    }
+    const detected = detectProviderFromKey(val);
+    if (detected && (detected.confident || (mobileAiProvider === 'gemini' && val.trim().startsWith('sk-')))) {
+      if (detected.provider !== mobileAiProvider) {
+        setMobileAiProvider(detected.provider);
+        setMobileSelectedModel('');
+      }
+      if (detected.baseUrl) {
+        setMobileCustomBaseUrl(detected.baseUrl);
+      }
+    }
+  };
+
+  const handleMobileProviderSelect = (prov) => {
+    setMobileAiProvider(prov);
+    setMobileTestGeminiResult(null);
+    setMobileModelSearch('');
+    setMobileModelsFetchError('');
+    if (!mobileGeminiKey.trim() && !(prov === 'opensource' && mobileCustomBaseUrl.includes('localhost'))) {
+      setMobileDynamicModels([]);
+      setMobileModelsSource('none');
+      setMobileSelectedModel('');
+      return;
+    }
+    const cached = getCachedProviderModels(prov) || [];
+    setMobileDynamicModels(cached);
+    setMobileModelsSource(cached.length > 0 ? 'live' : 'none');
+    setMobileSelectedModel(cached[0]?.id || '');
+  };
   const [isExportingMobile, setIsExportingMobile] = useState(false);
   const [isExportingCsvMobile, setIsExportingCsvMobile] = useState(false);
   const [isImportingMobile, setIsImportingMobile] = useState(false);
@@ -108,20 +212,35 @@ export default function MobileSettingsSheet({
   };
 
   const handleMobileTestGeminiKey = async () => {
-    if (!mobileGeminiKey.trim()) {
-      setMobileTestGeminiResult({ success: false, msg: 'Please enter a Gemini API Key first.' });
+    if (!mobileHasActiveKey) {
+      setMobileTestGeminiResult({ success: false, msg: 'Please enter an API Key first.' });
       return;
     }
     setMobileTestingGemini(true);
     setMobileTestGeminiResult(null);
     try {
-      const res = await queryGeminiAssistant({
-        message: 'Ping: check connectivity and quota.',
-        customApiKey: mobileGeminiKey.trim()
+      const res = await testAiConnection({
+        provider: mobileAiProvider,
+        apiKey: mobileGeminiKey.trim(),
+        model: mobileSelectedModel,
+        baseUrl: mobileCustomBaseUrl.trim(),
       });
-      setMobileTestGeminiResult({ success: true, msg: `Connected successfully using ${res.modelUsed || 'Gemini 2.5 Flash'}!` });
+      if (res.models?.length > 0) {
+        setMobileDynamicModels(res.models);
+        setMobileModelsSource('live');
+        setMobileModelsFetchError('');
+      }
+      if (res.modelUsed) {
+        setMobileSelectedModel(res.modelUsed);
+      }
+      setMobileTestGeminiResult({
+        success: true,
+        msg: res.fallbackFrom
+          ? `Connected using ${res.modelUsed} (${res.fallbackFrom} unavailable, ${res.latencyMs}ms)`
+          : `Connected using ${res.modelUsed} (${res.latencyMs}ms)`,
+      });
     } catch (err) {
-      setMobileTestGeminiResult({ success: false, msg: `Test failed: ${err.message || 'Check your key.'}` });
+      setMobileTestGeminiResult({ success: false, msg: err.message || 'Check your key and model.' });
     } finally {
       setMobileTestingGemini(false);
     }
@@ -310,8 +429,8 @@ export default function MobileSettingsSheet({
                       </span>
                     </div>
 
-                    {/* Dynamic Annual Categories Grid */}
-                    <div className="grid grid-cols-2 gap-2">
+                    {/* Dynamic Annual Categories List */}
+                    <div className="grid grid-cols-1 gap-2.5">
                       {mobileAnnualConfigs.map(c => (
                         <AppleWheelPicker
                           key={c.id}
@@ -326,6 +445,10 @@ export default function MobileSettingsSheet({
                           color={c.color || 'blue'}
                           onColorChange={(val) => updateMobileConfig(c.id, { color: val })}
                           onRemove={mobileAnnualConfigs.length > 1 && !['pl', 'el', 'rh'].includes(c.id) ? () => removeMobileConfig(c.id) : null}
+                          maxConsecutive={c.constraints?.maxConsecutive}
+                          onMaxConsecutiveChange={(val) => updateMobileConfig(c.id, { constraints: { ...(c.constraints || {}), maxConsecutive: val } })}
+                          requiresNote={Boolean(c.constraints?.requiresNote)}
+                          onRequiresNoteChange={(val) => updateMobileConfig(c.id, { constraints: { ...(c.constraints || {}), requiresNote: val } })}
                         />
                       ))}
                     </div>
@@ -898,54 +1021,63 @@ export default function MobileSettingsSheet({
               {/* Overview Banner */}
               <div className="bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-pink-500/10 border border-blue-500/20 rounded-2xl p-3 flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 shadow-md">
-                    <Sparkles size={16} />
+                  <div className="w-8 h-8 rounded-xl bg-card border border-border/70 flex items-center justify-center flex-shrink-0 shadow-md">
+                    <AiProviderLogo provider={mobileAiProvider} size={17} />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-xs font-bold text-foreground leading-tight truncate">Bring Your Own API Key</h4>
+                    <h4 className="text-xs font-bold text-foreground leading-tight truncate">
+                      BYOK • {AI_PROVIDERS[mobileAiProvider]?.name || 'AI Provider'}
+                    </h4>
                     <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
                       Private • Stored locally in browser
                     </p>
                   </div>
                 </div>
                 <span className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border flex-shrink-0 ${
-                  mobileGeminiKey.trim() 
+                  (mobileGeminiKey.trim() || (mobileAiProvider === 'opensource' && mobileCustomBaseUrl.includes('localhost')))
                     ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' 
                     : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
                 }`}>
-                  {mobileGeminiKey.trim() ? 'Active ✓' : 'No Key'}
+                  {(mobileGeminiKey.trim() || (mobileAiProvider === 'opensource' && mobileCustomBaseUrl.includes('localhost'))) ? 'Active ✓' : 'No Key'}
                 </span>
               </div>
 
-              {/* API Key Input */}
+              {/* Provider & API Key Input */}
               <div className="bg-muted/40 border border-border/80 rounded-2xl p-3.5 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-black uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
                     <Key size={13} className="text-primary" /> API Key
                   </label>
                   <a 
-                    href="https://aistudio.google.com/app/apikey" 
+                    href={AI_PROVIDERS[mobileAiProvider]?.keyUrl || 'https://aistudio.google.com/app/apikey'} 
                     target="_blank" 
                     rel="noreferrer"
                     className="text-[10px] font-bold text-primary hover:underline flex items-center gap-1"
                   >
-                    Get free key <ExternalLink size={10} />
+                    {mobileHasActiveKey ? 'Get key' : 'Get free Gemini key'} <ExternalLink size={10} />
                   </a>
                 </div>
 
                 <div className="relative flex items-center">
+                  <div className="absolute left-2.5 flex items-center pointer-events-none">
+                    {mobileHasActiveKey ? (
+                      <AiProviderLogo provider={mobileAiProvider} size={14} />
+                    ) : (
+                      <Sparkles size={13} className="text-muted-foreground/60" />
+                    )}
+                  </div>
                   <input
                     type={mobileShowKeyPlain ? 'text' : 'password'}
                     value={mobileGeminiKey}
-                    onChange={(e) => setMobileGeminiKey(e.target.value)}
-                    placeholder="Paste Gemini API key..."
-                    className="w-full bg-card border border-border rounded-xl px-3 pr-16 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 shadow-inner"
+                    onChange={(e) => handleMobileApiKeyChange(e.target.value)}
+                    placeholder="Paste any API key (Gemini, OpenAI, Anthropic, etc.)..."
+                    className="w-full bg-card border border-border rounded-xl pl-8 pr-16 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 shadow-inner"
                   />
                   <div className="absolute right-1.5 flex items-center gap-0.5">
                     {mobileGeminiKey && (
                       <button
                         type="button"
-                        onClick={() => setMobileGeminiKey('')}
+                        onClick={() => handleMobileApiKeyChange('')}
                         title="Clear Key"
                         className="p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                       >
@@ -963,19 +1095,80 @@ export default function MobileSettingsSheet({
                   </div>
                 </div>
 
+                {(mobileAiProvider === 'openai' || mobileAiProvider === 'deepseek') && mobileGeminiKey.trim().startsWith('sk-') && !mobileGeminiKey.trim().startsWith('sk-proj-') && (
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground px-0.5">
+                    <span>Detected: <strong>{AI_PROVIDERS[mobileAiProvider]?.shortName}</strong></span>
+                    <button
+                      type="button"
+                      onClick={() => handleMobileProviderSelect(mobileAiProvider === 'openai' ? 'deepseek' : 'openai')}
+                      className="text-primary font-bold hover:underline cursor-pointer"
+                    >
+                      Switch to {mobileAiProvider === 'openai' ? 'DeepSeek' : 'OpenAI'}
+                    </button>
+                  </div>
+                )}
+
+                {mobileAiProvider === 'opensource' && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {OPENSOURCE_PRESETS.map((preset) => {
+                        const isPresetActive = preset.baseUrl
+                          ? mobileCustomBaseUrl === preset.baseUrl
+                          : !OPENSOURCE_PRESETS.some((x) => x.baseUrl && x.baseUrl === mobileCustomBaseUrl);
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              if (preset.baseUrl) setMobileCustomBaseUrl(preset.baseUrl);
+                            }}
+                            className={`px-2 py-0.5 rounded-lg border text-[9px] font-mono font-bold cursor-pointer ${
+                              isPresetActive
+                                ? 'bg-primary/10 border-primary text-primary'
+                                : 'bg-card border-border/70 text-muted-foreground'
+                            }`}
+                          >
+                            {preset.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input
+                      type="text"
+                      value={mobileCustomBaseUrl}
+                      onChange={(e) => setMobileCustomBaseUrl(e.target.value)}
+                      placeholder="Base URL (e.g. https://openrouter.ai/api/v1)"
+                      className="w-full bg-card border border-border rounded-xl px-3 py-1.5 text-[10px] font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
+                    />
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between pt-0.5">
                   <button
                     type="button"
                     onClick={handleMobileTestGeminiKey}
-                    disabled={mobileTestingGemini || !mobileGeminiKey.trim()}
+                    disabled={mobileTestingGemini || !mobileHasActiveKey}
                     className="px-3 py-1.5 bg-card border border-border hover:bg-muted text-foreground disabled:opacity-40 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                   >
                     {mobileTestingGemini ? <Loader2 size={12} className="animate-spin text-primary" /> : <Sparkles size={12} className="text-primary" />}
                     {mobileTestingGemini ? 'Testing...' : 'Test Key'}
                   </button>
-                  <span className="text-[10px] text-muted-foreground">
-                    Never sent to our servers
-                  </span>
+                  {!mobileGeminiKey.trim() && mobileAiProvider !== 'opensource' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileAiProvider('opensource');
+                        setMobileCustomBaseUrl('http://localhost:11434/v1');
+                      }}
+                      className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
+                    >
+                      Use Ollama / local URL
+                    </button>
+                  ) : (
+                    <span className="text-[10px] text-muted-foreground">
+                      Stored locally
+                    </span>
+                  )}
                 </div>
 
                 {mobileTestGeminiResult && (
@@ -983,24 +1176,41 @@ export default function MobileSettingsSheet({
                     mobileTestGeminiResult.success ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400' : 'bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400'
                   }`}>
                     {mobileTestGeminiResult.success ? <CheckCircle2 size={14} className="flex-shrink-0" /> : <AlertCircle size={14} className="flex-shrink-0" />}
-                    <span className="font-medium truncate">{mobileTestGeminiResult.msg}</span>
+                    <span className="font-medium break-words">{mobileTestGeminiResult.msg}</span>
                   </div>
                 )}
               </div>
 
-              {/* Model Selection */}
+              {/* Dynamic Model Selection — only shown when a key or local endpoint is active */}
+              {mobileHasActiveKey && (
               <div className="bg-muted/40 border border-border/80 rounded-2xl p-3.5 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-black uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
-                    <SlidersHorizontal size={13} className="text-primary" /> Active Model
-                  </label>
-                  <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                    {AVAILABLE_MODELS.find(m => m.id === mobileSelectedModel)?.name || 'Gemini 2.5 Flash'}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col min-w-0">
+                    <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <SlidersHorizontal size={13} className="text-primary" /> Active Model
+                    </label>
+                    <span className="text-[10px] text-muted-foreground truncate">
+                      {mobileLoadingModels ? 'Fetching models...' : `${mobileDynamicModels.length} available`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => loadMobileModelsForProvider(mobileAiProvider, mobileGeminiKey, mobileCustomBaseUrl)}
+                    disabled={mobileLoadingModels}
+                    className="p-1.5 rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40 flex-shrink-0"
+                  >
+                    <RotateCw size={12} className={mobileLoadingModels ? 'animate-spin text-primary' : ''} />
+                  </button>
                 </div>
 
+                {mobileModelsFetchError && (
+                  <div className="text-[10px] text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-2.5 py-1.5">
+                    {mobileModelsFetchError}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 gap-1.5">
-                  {AVAILABLE_MODELS.map((m) => {
+                  {mobileDynamicModels.map((m) => {
                     const isSelected = mobileSelectedModel === m.id;
                     return (
                       <div
@@ -1012,34 +1222,26 @@ export default function MobileSettingsSheet({
                             : 'bg-card hover:bg-muted/60 border-border/70'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${
                             isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/50'
                           }`}>
                             {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                           </div>
-                          <div className="flex flex-col min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-bold text-foreground truncate">
-                                {m.name}
-                              </span>
-                              <span className="text-[8px] font-mono font-bold uppercase px-1 py-0.2 rounded bg-muted text-muted-foreground border border-border/80">
-                                {m.badge}
-                              </span>
-                            </div>
-                            <span className="text-[9px] text-muted-foreground truncate">
-                              {m.desc}
-                            </span>
-                          </div>
+                          <AiProviderLogo provider={mobileAiProvider} size={13} className="flex-shrink-0 opacity-90" />
+                          <span className="text-xs font-bold text-foreground truncate">
+                            {m.name}
+                          </span>
                         </div>
-                        <span className="text-[9px] font-mono text-muted-foreground flex-shrink-0">
-                          {m.speed}
+                        <span className="text-[10px] font-mono text-muted-foreground flex-shrink-0 truncate max-w-[130px]">
+                          {m.id}
                         </span>
                       </div>
                     );
                   })}
                 </div>
               </div>
+              )}
             </motion.div>
           )}
 
@@ -1203,9 +1405,56 @@ export default function MobileSettingsSheet({
             </button>
             <button 
               type="button" 
-              onClick={() => {
+              disabled={mobileTestingGemini}
+              onClick={async () => {
+                let finalModel = mobileSelectedModel;
+                const keyChangedOrUnverified = mobileHasActiveKey && (
+                  !mobileTestGeminiResult?.success ||
+                  mobileGeminiKey.trim() !== getStoredGeminiApiKey() ||
+                  mobileAiProvider !== getStoredAiProvider()
+                );
+
+                if (keyChangedOrUnverified) {
+                  setMobileTestingGemini(true);
+                  setMobileTestGeminiResult(null);
+                  try {
+                    const res = await testAiConnection({
+                      provider: mobileAiProvider,
+                      apiKey: mobileGeminiKey.trim(),
+                      model: mobileSelectedModel,
+                      baseUrl: mobileCustomBaseUrl.trim(),
+                    });
+                    if (res.models?.length > 0) {
+                      setMobileDynamicModels(res.models);
+                      setMobileModelsSource('live');
+                      setMobileModelsFetchError('');
+                    }
+                    if (res.modelUsed) {
+                      finalModel = res.modelUsed;
+                      setMobileSelectedModel(res.modelUsed);
+                    }
+                    setMobileTestGeminiResult({
+                      success: true,
+                      msg: res.fallbackFrom
+                        ? `Connected using ${res.modelUsed} (${res.fallbackFrom} unavailable, ${res.latencyMs}ms)`
+                        : `Connected using ${res.modelUsed} (${res.latencyMs}ms)`,
+                    });
+                  } catch (err) {
+                    setMobileSettingsTab('ai');
+                    setMobileTestGeminiResult({
+                      success: false,
+                      msg: err.message || 'API key test failed.',
+                    });
+                    setMobileTestingGemini(false);
+                    return; // Keep sheet open on failure
+                  }
+                  setMobileTestingGemini(false);
+                }
+
+                setStoredAiProvider(mobileAiProvider);
+                setStoredCustomBaseUrl(mobileCustomBaseUrl.trim());
                 setStoredGeminiApiKey(mobileGeminiKey.trim());
-                setStoredGeminiModel(mobileSelectedModel);
+                setStoredGeminiModel(finalModel);
                 onSaveSettings({
                   name: userName,
                   companyName: companyName,
@@ -1222,9 +1471,10 @@ export default function MobileSettingsSheet({
                   onBack();
                 }, 500);
               }} 
-              className="flex-1 py-2.5 bg-primary text-primary-foreground text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition-all cursor-pointer"
+              className="flex-1 py-2.5 bg-primary text-primary-foreground text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-60 transition-all cursor-pointer"
             >
-              <Save size={14} /> Save Settings
+              {mobileTestingGemini ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              {mobileTestingGemini ? 'Testing Key...' : 'Save Settings'}
             </button>
           </div>
         )}

@@ -93,10 +93,7 @@ export default function MobileMenuSheet({
                   {userInitials}
                 </div>
               )}
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold text-foreground truncate">My Profile</span>
-                <span className="text-[9px] text-muted-foreground truncate">{currentUser ? 'Account Sync' : 'View Profile'}</span>
-              </div>
+              <span className="text-xs font-bold text-foreground truncate">Profile</span>
             </button>
 
             <button 
@@ -107,10 +104,7 @@ export default function MobileMenuSheet({
               <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center flex-shrink-0">
                 <Settings size={16} />
               </div>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold text-foreground truncate">Settings</span>
-                <span className="text-[9px] text-muted-foreground truncate">Quotas & Colors</span>
-              </div>
+              <span className="text-xs font-bold text-foreground truncate">Settings</span>
             </button>
           </div>
 

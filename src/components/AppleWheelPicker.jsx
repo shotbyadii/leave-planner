@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { X, Shield, Plus, Minus } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Plus, Minus, Palette, Shield, ChevronDown, ChevronUp } from 'lucide-react';
 import { COLOR_PALETTE, SELECTABLE_LEAVE_PALETTE } from '../utils/colorUtils';
 import { hapticSelectionTick, hapticLight } from '../utils/haptics';
 import ConsecutiveLimitControl from './ConsecutiveLimitControl';
@@ -18,7 +19,9 @@ const AppleWheelPicker = ({
   onColorChange,
   onRemove = null,
   maxConsecutive = null,
-  onMaxConsecutiveChange = null
+  onMaxConsecutiveChange = null,
+  requiresNote = false,
+  onRequiresNoteChange = null
 }) => {
   const scrollRef = useRef(null);
   const isScrollingRef = useRef(false);
@@ -28,6 +31,8 @@ const AppleWheelPicker = ({
 
   const numbers = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   const [internalValue, setInternalValue] = useState(value);
+  const [showColors, setShowColors] = useState(false);
+  const [showRules, setShowRules] = useState(false);
 
   // Sync internal value with prop when not actively scrolling
   useEffect(() => {
@@ -114,14 +119,36 @@ const AppleWheelPicker = ({
 
   const displayShortform = getShortform(customName, code);
 
+  const currentColorObj = SELECTABLE_LEAVE_PALETTE.find(c => c.id === color) || SELECTABLE_LEAVE_PALETTE[0];
+
   return (
-    <div className="flex flex-col gap-2 bg-card/80 border border-border/80 rounded-2xl p-3.5 shadow-apple-sm flex-1 min-w-[140px]">
+    <div className="flex flex-col gap-2.5 bg-card/80 border border-border/80 rounded-2xl p-3.5 shadow-apple-sm flex-1 min-w-[140px]">
       
-      {/* Header Badge */}
-      <div className="flex items-center justify-between">
-        <span className={`text-[10px] font-black uppercase tracking-wider font-mono px-2 py-0.5 rounded-md border ${currentColor.badge}`}>
-          {displayShortform}
-        </span>
+      {/* Header Badge + Collapsible Color Trigger + Remove */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className={`text-[10px] font-black uppercase tracking-wider font-mono px-2 py-0.5 rounded-md border ${currentColor.badge}`}>
+            {displayShortform}
+          </span>
+          {onColorChange && (
+            <button
+              type="button"
+              onClick={() => {
+                hapticLight();
+                setShowColors((prev) => !prev);
+              }}
+              className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-mono transition-colors cursor-pointer ${
+                showColors
+                  ? 'bg-muted border-border text-foreground'
+                  : 'bg-muted/40 border-border/50 text-muted-foreground hover:text-foreground'
+              }`}
+              title="Change badge color"
+            >
+              <span className={`w-2.5 h-2.5 rounded-full ${currentColorObj.bg}`} />
+              <Palette size={10} />
+            </button>
+          )}
+        </div>
         {onRemove && (
           <button
             type="button"
@@ -137,6 +164,40 @@ const AppleWheelPicker = ({
         )}
       </div>
 
+      {/* Animated Collapsible Color Swatches */}
+      <AnimatePresence initial={false}>
+        {onColorChange && showColors && (
+          <motion.div
+            key="color-swatches"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl bg-muted/40 border border-border/50">
+              {SELECTABLE_LEAVE_PALETTE.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    hapticLight();
+                    onColorChange(c.id);
+                    setShowColors(false);
+                  }}
+                  className={`w-4 h-4 rounded-full ${c.bg} transition-transform duration-150 cursor-pointer ${
+                    color === c.id 
+                      ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card scale-110' 
+                      : 'opacity-70 hover:opacity-100 hover:scale-105'
+                  }`}
+                  title={c.name}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Name Entry Field */}
       {onCustomNameChange && (
         <input
@@ -148,30 +209,8 @@ const AppleWheelPicker = ({
         />
       )}
 
-      {/* Color Swatches */}
-      {onColorChange && (
-        <div className="flex items-center justify-between gap-1 py-0.5">
-          {SELECTABLE_LEAVE_PALETTE.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => {
-                hapticLight();
-                onColorChange(c.id);
-              }}
-              className={`w-4 h-4 rounded-full ${c.bg} transition-transform duration-150 cursor-pointer ${
-                color === c.id 
-                  ? 'ring-2 ring-foreground ring-offset-2 ring-offset-card scale-110' 
-                  : 'opacity-60 hover:opacity-100 hover:scale-105'
-              }`}
-              title={c.name}
-            />
-          ))}
-        </div>
-      )}
-
       {/* Compact Wheel Tumbler */}
-      <div className="relative h-28 w-full overflow-hidden rounded-xl bg-muted/30 border border-border/40 flex items-center justify-center select-none touch-pan-y group">
+      <div className="relative h-24 w-full overflow-hidden rounded-xl bg-muted/30 border border-border/40 flex items-center justify-center select-none touch-pan-y group">
         
         {/* Top & Bottom Fade Gradients with Apple depth */}
         <div className="absolute top-0 inset-x-0 h-8 bg-gradient-to-b from-card via-card/75 to-transparent z-10 pointer-events-none" />
@@ -218,7 +257,7 @@ const AppleWheelPicker = ({
           ref={scrollRef}
           onScroll={handleScroll}
           style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none' }}
-          className="h-full w-full overflow-y-scroll overflow-x-hidden snap-y snap-mandatory no-scrollbar relative z-10 py-[38px] overscroll-contain touch-pan-y"
+          className="h-full w-full overflow-y-scroll overflow-x-hidden snap-y snap-mandatory no-scrollbar relative z-10 py-[30px] overscroll-contain touch-pan-y"
         >
           {numbers.map((num) => {
             const isSelected = num === internalValue;
@@ -244,15 +283,79 @@ const AppleWheelPicker = ({
         </div>
       </div>
 
-      {/* Continuous Limit Policy Field */}
-      {onMaxConsecutiveChange && (
-        <div className="pt-2 border-t border-border/40">
-          <ConsecutiveLimitControl
-            value={maxConsecutive}
-            onChange={onMaxConsecutiveChange}
-            compact={true}
-            defaultLimit={2}
-          />
+      {/* Unified Collapsible Rules & Policy Section */}
+      {(onMaxConsecutiveChange || onRequiresNoteChange) && (
+        <div className="pt-2 border-t border-border/40 flex flex-col">
+          <button
+            type="button"
+            onClick={() => {
+              hapticLight();
+              setShowRules((prev) => !prev);
+            }}
+            className="w-full flex items-center justify-between text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer py-0.5"
+          >
+            <span className="flex items-center gap-1.5 font-mono">
+              <Shield size={11} className="text-amber-500" />
+              <span>Rules & Policy</span>
+            </span>
+            {showRules ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          </button>
+
+          <AnimatePresence initial={false}>
+            {showRules && (
+              <motion.div
+                key="policy-rules"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="flex flex-col gap-2.5 pt-2.5">
+                  {onMaxConsecutiveChange && (
+                    <ConsecutiveLimitControl
+                      value={maxConsecutive}
+                      onChange={onMaxConsecutiveChange}
+                      compact={true}
+                      defaultLimit={2}
+                    />
+                  )}
+                  {onRequiresNoteChange && (
+                    <div
+                      onClick={() => {
+                        hapticLight();
+                        onRequiresNoteChange(!requiresNote);
+                      }}
+                      className="flex items-center justify-between gap-2 pt-2 border-t border-border/30 cursor-pointer select-none group"
+                    >
+                      <span className={`text-[11px] font-medium font-mono transition-colors ${
+                        requiresNote ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'
+                      }`}>
+                        Require note / document
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={Boolean(requiresNote)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          hapticLight();
+                          onRequiresNoteChange(!requiresNote);
+                        }}
+                        className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer flex-shrink-0 ${
+                          requiresNote ? 'bg-emerald-500' : 'bg-muted-foreground/30 border border-border'
+                        }`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-full bg-white shadow-xs absolute top-0.5 left-0.5 transition-transform duration-150 ${
+                          requiresNote ? 'translate-x-4' : 'translate-x-0'
+                        }`} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </div>

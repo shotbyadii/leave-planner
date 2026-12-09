@@ -76,44 +76,269 @@ export const extractDatesFromNaturalText = (text, todayStr = new Date().toISOStr
   return null;
 };
 
-export const AVAILABLE_MODELS = [
-  {
-    id: 'gemini-3.8-flash',
-    name: 'Gemini 3.8 Flash',
-    badge: 'Recommended',
-    description: 'Next-Gen Gemini multimodal flash model with ultra-fast latency and native structured JSON.',
-    speed: 'Ultra Fast',
-    tier: 'Free (15 RPM / 1,500 RPD)'
-  },
-  {
-    id: 'gemini-3.5-flash',
-    name: 'Gemini 3.5 Flash',
-    badge: 'Balanced',
-    description: 'High-throughput reasoning model for leave optimization and multi-day scheduling.',
-    speed: 'Very Fast',
-    tier: 'Free (15 RPM / 1,500 RPD)'
-  },
-  {
-    id: 'gemini-3.1-flash-lite',
-    name: 'Gemini 3.1 Flash Lite',
-    badge: 'High RPM',
-    description: 'Lightweight model with lowest latency & maximum request rate.',
-    speed: 'Instant',
-    tier: 'Free / High RPM'
-  },
-  {
-    id: 'gemini-3.1-pro-preview',
-    name: 'Gemini 3.1 Pro',
-    badge: 'Deep Reasoning',
-    description: 'Deepest reasoning for complex multi-month vacation planning and team constraints.',
-    speed: 'Standard',
-    tier: 'Pro'
-  }
+export const OPENSOURCE_PRESETS = [
+  { id: 'openrouter', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', prefix: 'sk-or-' },
+  { id: 'groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', prefix: 'gsk_' },
+  { id: 'together', name: 'Together AI', baseUrl: 'https://api.together.xyz/v1', prefix: '' },
+  { id: 'ollama', name: 'Ollama (Local)', baseUrl: 'http://localhost:11434/v1', prefix: '' },
+  { id: 'custom', name: 'Custom URL', baseUrl: '', prefix: '' },
 ];
+
+export const AI_PROVIDERS = {
+  gemini: {
+    id: 'gemini',
+    name: 'Google Gemini',
+    shortName: 'Gemini',
+    keyPlaceholder: 'Paste Gemini key (starts with AIzaSy...)',
+    keyUrl: 'https://aistudio.google.com/app/apikey',
+    keyLabel: 'Get a free key (Google AI Studio)',
+    defaultModel: 'gemini-3.8-flash',
+    defaultModels: [
+      {
+        id: 'gemini-3.8-flash',
+        name: 'Gemini 3.8 Flash',
+        badge: 'Recommended',
+        description: 'Next-Gen Gemini multimodal flash model with ultra-fast latency and native structured JSON.',
+        speed: 'Ultra Fast',
+        tier: 'Free / Pay-go',
+      },
+      {
+        id: 'gemini-3.5-flash',
+        name: 'Gemini 3.5 Flash',
+        badge: 'Balanced',
+        description: 'High-throughput reasoning model for leave optimization and multi-day scheduling.',
+        speed: 'Very Fast',
+        tier: 'Free / Pay-go',
+      },
+      {
+        id: 'gemini-3.1-flash-lite',
+        name: 'Gemini 3.1 Flash Lite',
+        badge: 'High RPM',
+        description: 'Lightweight model with lowest latency & maximum request rate.',
+        speed: 'Instant',
+        tier: 'Free / High RPM',
+      },
+      {
+        id: 'gemini-3.1-pro-preview',
+        name: 'Gemini 3.1 Pro',
+        badge: 'Deep Reasoning',
+        description: 'Deepest reasoning for complex multi-month vacation planning and team constraints.',
+        speed: 'Standard',
+        tier: 'Pro',
+      },
+    ],
+  },
+  openai: {
+    id: 'openai',
+    name: 'OpenAI',
+    shortName: 'OpenAI',
+    keyPlaceholder: 'Paste OpenAI key (starts with sk-...)',
+    keyUrl: 'https://platform.openai.com/api-keys',
+    keyLabel: 'Get key (OpenAI Platform)',
+    defaultModel: 'gpt-4o-mini',
+    defaultModels: [
+      {
+        id: 'gpt-4o-mini',
+        name: 'GPT-4o mini',
+        badge: 'Recommended',
+        description: 'Fast, cost-efficient OpenAI model with native JSON structured outputs.',
+        speed: 'Ultra Fast',
+        tier: 'API Tier',
+      },
+      {
+        id: 'gpt-4o',
+        name: 'GPT-4o',
+        badge: 'Flagship',
+        description: 'High-intelligence multimodal model for complex schedule planning.',
+        speed: 'Fast',
+        tier: 'API Tier',
+      },
+      {
+        id: 'o3-mini',
+        name: 'o3-mini',
+        badge: 'Reasoning',
+        description: 'Compact reasoning model for multi-constraint vacation optimization.',
+        speed: 'Standard',
+        tier: 'API Tier',
+      },
+    ],
+  },
+  anthropic: {
+    id: 'anthropic',
+    name: 'Anthropic',
+    shortName: 'Anthropic',
+    keyPlaceholder: 'Paste Anthropic key (starts with sk-ant-...)',
+    keyUrl: 'https://console.anthropic.com/settings/keys',
+    keyLabel: 'Get key (Anthropic Console)',
+    defaultModel: 'claude-3-5-sonnet-latest',
+    defaultModels: [
+      {
+        id: 'claude-3-5-sonnet-latest',
+        name: 'Claude 3.5 Sonnet',
+        badge: 'Recommended',
+        description: 'Balanced intelligence and speed for natural language trip & leave planning.',
+        speed: 'Fast',
+        tier: 'API Tier',
+      },
+      {
+        id: 'claude-3-5-haiku-latest',
+        name: 'Claude 3.5 Haiku',
+        badge: 'Instant',
+        description: 'Lowest-latency Claude model for quick leave queries and bookings.',
+        speed: 'Ultra Fast',
+        tier: 'API Tier',
+      },
+    ],
+  },
+  deepseek: {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    shortName: 'DeepSeek',
+    keyPlaceholder: 'Paste DeepSeek key (starts with sk-...)',
+    keyUrl: 'https://platform.deepseek.com/api_keys',
+    keyLabel: 'Get key (DeepSeek Platform)',
+    defaultModel: 'deepseek-chat',
+    defaultModels: [
+      {
+        id: 'deepseek-chat',
+        name: 'DeepSeek Chat (V3)',
+        badge: 'Recommended',
+        description: 'Fast, low-cost general chat & JSON model via DeepSeek API.',
+        speed: 'Fast',
+        tier: 'API Tier',
+      },
+      {
+        id: 'deepseek-reasoner',
+        name: 'DeepSeek Reasoner (R1)',
+        badge: 'Deep Reasoning',
+        description: 'Chain-of-thought reasoning model for complex leave optimization.',
+        speed: 'Standard',
+        tier: 'API Tier',
+      },
+    ],
+  },
+  opensource: {
+    id: 'opensource',
+    name: 'Open Source / Custom',
+    shortName: 'Open Source',
+    keyPlaceholder: 'Paste key (sk-or-..., gsk_...) or leave blank for Ollama',
+    keyUrl: 'https://openrouter.ai/keys',
+    keyLabel: 'Get key (OpenRouter / Groq)',
+    defaultModel: 'llama-3.3-70b-versatile',
+    defaultModels: [
+      {
+        id: 'llama-3.3-70b-versatile',
+        name: 'Llama 3.3 70B',
+        badge: 'Open Weights',
+        description: 'Meta Llama 3.3 70B via Groq, OpenRouter, or compatible endpoint.',
+        speed: 'Ultra Fast',
+        tier: 'Open Source',
+      },
+      {
+        id: 'qwen2.5-72b-instruct',
+        name: 'Qwen 2.5 72B',
+        badge: 'Open Weights',
+        description: 'Alibaba Qwen 2.5 72B Instruct for structured JSON planning.',
+        speed: 'Fast',
+        tier: 'Open Source',
+      },
+    ],
+  },
+};
+
+export const AVAILABLE_MODELS = AI_PROVIDERS.gemini.defaultModels;
+
+/**
+ * Auto-detects provider (and preset base URL if applicable) from an API key prefix.
+ */
+export const detectProviderFromKey = (key = '') => {
+  const trimmed = (key || '').trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('AIza') || trimmed.startsWith('AQ.')) {
+    return { provider: 'gemini', confident: true };
+  }
+  if (trimmed.startsWith('sk-ant-')) {
+    return { provider: 'anthropic', confident: true };
+  }
+  if (trimmed.startsWith('sk-or-')) {
+    return { provider: 'opensource', baseUrl: 'https://openrouter.ai/api/v1', preset: 'openrouter', confident: true };
+  }
+  if (trimmed.startsWith('gsk_')) {
+    return { provider: 'opensource', baseUrl: 'https://api.groq.com/openai/v1', preset: 'groq', confident: true };
+  }
+  if (trimmed.startsWith('sk-proj-')) {
+    return { provider: 'openai', confident: true };
+  }
+  if (trimmed.startsWith('sk-')) {
+    return { provider: 'openai', confident: false };
+  }
+  return null;
+};
+
+export const getStoredAiProvider = () => {
+  if (typeof window === 'undefined') return 'gemini';
+  const stored = localStorage.getItem('ai_provider');
+  if (stored && AI_PROVIDERS[stored]) return stored;
+  const key = getStoredGeminiApiKey();
+  const detected = detectProviderFromKey(key);
+  return detected?.provider || 'gemini';
+};
+
+export const setStoredAiProvider = (provider) => {
+  if (typeof window === 'undefined') return;
+  if (AI_PROVIDERS[provider]) {
+    localStorage.setItem('ai_provider', provider);
+  }
+};
+
+export const getStoredCustomBaseUrl = () => {
+  if (typeof window === 'undefined') return 'https://openrouter.ai/api/v1';
+  return localStorage.getItem('ai_custom_base_url') || 'https://openrouter.ai/api/v1';
+};
+
+export const setStoredCustomBaseUrl = (url) => {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('ai_custom_base_url', (url || '').trim());
+};
+
+export const getCachedProviderModels = (provider) => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`ai_cached_models_${provider}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setCachedProviderModels = (provider, models) => {
+  if (typeof window === 'undefined') return;
+  try {
+    if (Array.isArray(models) && models.length > 0) {
+      localStorage.setItem(`ai_cached_models_${provider}`, JSON.stringify(models));
+    }
+  } catch {}
+};
+
+export const clearCachedProviderModels = (provider) => {
+  if (typeof window === 'undefined') return;
+  try {
+    if (provider) {
+      localStorage.removeItem(`ai_cached_models_${provider}`);
+    } else {
+      Object.keys(AI_PROVIDERS).forEach((p) => localStorage.removeItem(`ai_cached_models_${p}`));
+    }
+  } catch {}
+};
 
 export const getStoredGeminiModel = () => {
   if (typeof window === 'undefined') return 'gemini-3.8-flash';
-  return localStorage.getItem('gemini_preferred_model') || 'gemini-3.8-flash';
+  const stored = localStorage.getItem('gemini_preferred_model');
+  if (stored) return stored;
+  const provider = getStoredAiProvider();
+  return AI_PROVIDERS[provider]?.defaultModel || 'gemini-3.8-flash';
 };
 
 export const setStoredGeminiModel = (modelId) => {
@@ -152,7 +377,374 @@ export const setStoredGeminiApiKey = (key) => {
 };
 
 export const hasGeminiApiKey = () => {
-  return Boolean(getStoredGeminiApiKey());
+  return Boolean(getStoredGeminiApiKey()) || getStoredAiProvider() === 'opensource';
+};
+
+const formatModelDisplayName = (id) => {
+  return id
+    .replace(/^models\//, '')
+    .split(/[-_]/)
+    .map((part) => {
+      if (/^(gpt|o\d|v\d|r\d)/i.test(part)) return part.toUpperCase();
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join(' ');
+};
+
+/**
+ * Dynamically fetches available models from the selected provider's live API.
+ */
+export const fetchAvailableModels = async ({ provider = 'gemini', apiKey = '', baseUrl = '' }) => {
+  const trimmedKey = (apiKey || '').trim();
+  const providerConfig = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+  const fallback = providerConfig.defaultModels;
+
+  if (!trimmedKey && !(provider === 'opensource' && baseUrl && baseUrl.includes('localhost'))) {
+    return { models: [], source: 'none' };
+  }
+
+  try {
+    let normalizedModels = [];
+
+    if (provider === 'gemini') {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(trimmedKey)}&pageSize=100`
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const raw = Array.isArray(data.models) ? data.models : [];
+      normalizedModels = raw
+        .filter((m) => {
+          const methods = m.supportedGenerationMethods || [];
+          const id = (m.name || '').replace(/^models\//, '').toLowerCase();
+          if (!methods.includes('generateContent')) return false;
+          if (/(embedding|imagen|veo|aqa|tts|robotics|lyria|transcribe|audio|image|banana|customtools|deep-research|computer-use|gemma|learnlm|argon|exp|-\d{3}$)/i.test(id)) return false;
+          return id.startsWith('gemini-');
+        })
+        .map((m) => {
+          const id = (m.name || '').replace(/^models\//, '');
+          const isPro = /pro/i.test(id);
+          const isLite = /lite/i.test(id);
+          return {
+            id,
+            name: m.displayName || formatModelDisplayName(id),
+            badge: /preview/i.test(id) ? 'Preview' : isPro ? 'Reasoning' : isLite ? 'Lite' : 'Recommended',
+            description: isPro
+              ? 'Deep reasoning for complex multi-month vacation planning.'
+              : isLite
+                ? 'Lowest latency & highest free-tier request rate.'
+                : 'Fast multimodal chat & structured JSON planning.',
+            speed: isLite ? 'Instant' : isPro ? 'Standard' : 'Ultra Fast',
+            tier: 'API Live',
+          };
+        })
+        .sort((a, b) => {
+          const score = (id) => {
+            let s = 0;
+            if (id.includes('4')) s += 400;
+            else if (id.includes('3.8')) s += 380;
+            else if (id.includes('3.6')) s += 360;
+            else if (id.includes('3.5')) s += 350;
+            else if (id.includes('3.1')) s += 310;
+            else if (id.includes('3')) s += 300;
+            else if (id.includes('2.5')) s += 250;
+            else if (id.includes('2.0')) s += 200;
+            if (id.includes('flash') && !id.includes('lite')) s += 30;
+            if (id.includes('pro')) s += 20;
+            if (id.includes('latest')) s -= 5;
+            if (id.includes('preview')) s -= 10;
+            return s;
+          };
+          return score(b.id) - score(a.id);
+        })
+        .slice(0, 5);
+    } else if (provider === 'openai') {
+      const res = await fetch('https://api.openai.com/v1/models', {
+        headers: { Authorization: `Bearer ${trimmedKey}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const raw = Array.isArray(data.data) ? data.data : [];
+      normalizedModels = raw
+        .filter((m) => {
+          const id = (m.id || '').toLowerCase();
+          const isChat = /^(gpt-|o1|o3|o4)/.test(id);
+          const isExcluded = /(realtime|audio|tts|whisper|dall-e|embedding|moderation|transcribe|image|search|instruct|-\d{4}-\d{2}-\d{2})/.test(id);
+          return isChat && !isExcluded;
+        })
+        .map((m) => ({
+          id: m.id,
+          name: formatModelDisplayName(m.id),
+          badge: /^o\d/.test(m.id) ? 'Reasoning' : m.id.includes('mini') ? 'Fast' : 'Live',
+          description: `OpenAI chat model (${m.id})`,
+          speed: m.id.includes('mini') || m.id.includes('nano') ? 'Ultra Fast' : 'Fast',
+          tier: 'API Live',
+        }))
+        .sort((a, b) => {
+          const score = (id) => {
+            if (id.startsWith('gpt-5')) return 500;
+            if (id.startsWith('gpt-4.5')) return 450;
+            if (id.startsWith('gpt-4.1')) return 410;
+            if (id.startsWith('gpt-4o')) return 400;
+            if (id.startsWith('o4')) return 390;
+            if (id.startsWith('o3')) return 380;
+            if (id.startsWith('o1')) return 350;
+            return 100;
+          };
+          return score(b.id) - score(a.id) || a.id.localeCompare(b.id);
+        })
+        .slice(0, 5);
+    } else if (provider === 'anthropic') {
+      const res = await fetch('https://api.anthropic.com/v1/models', {
+        headers: {
+          'x-api-key': trimmedKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const raw = Array.isArray(data.data) ? data.data : [];
+      normalizedModels = raw.slice(0, 4).map((m) => ({
+        id: m.id,
+        name: m.display_name || formatModelDisplayName(m.id),
+        badge: m.id.includes('opus') ? 'Flagship' : m.id.includes('haiku') ? 'Instant' : 'Live',
+        description: `Anthropic Claude model (${m.id})`,
+        speed: m.id.includes('haiku') ? 'Ultra Fast' : 'Fast',
+        tier: 'API Live',
+      }));
+    } else if (provider === 'deepseek') {
+      const res = await fetch('https://api.deepseek.com/models', {
+        headers: { Authorization: `Bearer ${trimmedKey}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const raw = Array.isArray(data.data) ? data.data : [];
+      normalizedModels = raw.map((m) => ({
+        id: m.id,
+        name: formatModelDisplayName(m.id),
+        badge: m.id.includes('reasoner') ? 'Reasoning' : 'Live',
+        description: `DeepSeek model (${m.id})`,
+        speed: m.id.includes('reasoner') ? 'Standard' : 'Fast',
+        tier: 'API Live',
+      }));
+    } else if (provider === 'opensource') {
+      const effectiveBase = (baseUrl || getStoredCustomBaseUrl() || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+      const headers = {};
+      if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
+      const res = await fetch(`${effectiveBase}/models`, { headers });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const raw = Array.isArray(data.data) ? data.data : Array.isArray(data.models) ? data.models : [];
+      normalizedModels = raw
+        .filter((m) => {
+          const id = (m.id || m.name || '').toLowerCase();
+          return !/(whisper|tts|embedding|guard|vision-only|flux|sdxl|image)/.test(id);
+        })
+        .slice(0, 5)
+        .map((m) => {
+          const id = m.id || m.name;
+          return {
+            id,
+            name: m.name || formatModelDisplayName(id),
+            badge: id.includes(':free') ? 'Free' : 'Open / Live',
+            description: m.description ? m.description.slice(0, 110) : `Compatible model (${id})`,
+            speed: 'Fast',
+            tier: 'API Live',
+          };
+        });
+    }
+
+    if (normalizedModels.length > 0) {
+      setCachedProviderModels(provider, normalizedModels);
+      return { models: normalizedModels, source: 'live' };
+    }
+    return { models: [], source: 'error', error: 'No chat-capable models returned for this key.' };
+  } catch (err) {
+    return { models: [], source: 'error', error: err.message };
+  }
+};
+
+/**
+ * Converts verbose provider API errors into a single clean, human-readable sentence.
+ */
+export const formatFriendlyAiError = (rawMsg = '', modelName = '') => {
+  const msg = String(rawMsg || '').trim();
+  const lower = msg.toLowerCase();
+  const modelLabel = modelName ? `\`${modelName}\`` : 'This model';
+
+  if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || lower.includes('incorrect api key') || lower.includes('invalid x-api-key') || lower.includes('401')) {
+    return 'Invalid API key — please double-check and paste a valid key.';
+  }
+  if (lower.includes('limit: 0') || lower.includes('exceeded your current quota') || lower.includes('insufficient_quota') || lower.includes('429')) {
+    return `${modelName || 'This model'} has no available quota on this key — try a Flash/Lite model or check billing.`;
+  }
+  if (lower.includes('no longer available') || lower.includes('deprecated') || lower.includes('not found') || lower.includes('404')) {
+    return `${modelName || 'This model'} is deprecated or unavailable for your API key — please pick another model.`;
+  }
+  if (lower.includes('high demand') || lower.includes('overloaded') || lower.includes('503') || lower.includes('unavailable')) {
+    return `${modelName || 'This model'} is temporarily busy due to high demand — try another model.`;
+  }
+  if (lower.includes('timed out') || lower.includes('abort')) {
+    return `Connection timed out for ${modelName || 'the model'} — check your network or try again.`;
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror')) {
+    return 'Network error — could not reach the AI provider.';
+  }
+
+  // Fallback: strip URLs and take just the first clean sentence
+  const cleaned = msg
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const firstSentence = cleaned.split(/(?<=[.!?])\s+/)[0] || cleaned;
+  return firstSentence.length > 130 ? `${firstSentence.slice(0, 127)}...` : firstSentence || 'Connection test failed.';
+};
+
+/**
+ * Fast connectivity & model verification (~200-700ms) with a strict 5s timeout.
+ * Validates the key via /models first, then runs a minimal 1-token ping (no large system prompt).
+ */
+export const testAiConnection = async ({ provider = 'gemini', apiKey = '', model = '', baseUrl = '' }) => {
+  const trimmedKey = (apiKey || '').trim();
+  const isLocal = provider === 'opensource' && baseUrl && baseUrl.includes('localhost');
+  if (!trimmedKey && !isLocal) {
+    throw new Error('Please enter an API key first.');
+  }
+
+  const startedAt = Date.now();
+  const listResult = await fetchAvailableModels({ provider, apiKey: trimmedKey, baseUrl });
+  if (listResult.error && listResult.models.length === 0) {
+    throw new Error(formatFriendlyAiError(listResult.error));
+  }
+
+  const models = listResult.models || [];
+  const primaryModel =
+    (model && models.some((m) => m.id === model) ? model : null) ||
+    models[0]?.id ||
+    model ||
+    AI_PROVIDERS[provider]?.defaultModel;
+
+  const candidates = [primaryModel, ...models.map((m) => m.id).filter((id) => id !== primaryModel)].slice(0, 4);
+  let primaryErr = null;
+  let lastErr = null;
+
+  for (const targetModel of candidates) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      if (provider === 'gemini') {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${encodeURIComponent(trimmedKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
+              generationConfig: { maxOutputTokens: 8, temperature: 0 },
+            }),
+          }
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const msg = err?.error?.message || `HTTP ${res.status}`;
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw Object.assign(new Error(msg), { isAuthError: true });
+          }
+          throw new Error(msg);
+        }
+      } else if (provider === 'anthropic') {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': trimmedKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model: targetModel,
+            max_tokens: 8,
+            messages: [{ role: 'user', content: 'Reply with OK' }],
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const msg = err?.error?.message || `HTTP ${res.status}`;
+          if (res.status === 401 || res.status === 403) {
+            throw Object.assign(new Error(msg), { isAuthError: true });
+          }
+          throw new Error(msg);
+        }
+      } else {
+        const endpointBase =
+          provider === 'openai'
+            ? 'https://api.openai.com/v1'
+            : provider === 'deepseek'
+              ? 'https://api.deepseek.com'
+              : (baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+        const headers = { 'Content-Type': 'application/json' };
+        if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
+        const res = await fetch(`${endpointBase}/chat/completions`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers,
+          body: JSON.stringify({
+            model: targetModel,
+            max_tokens: 8,
+            messages: [{ role: 'user', content: 'Reply with OK' }],
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const msg = err?.error?.message || `HTTP ${res.status}`;
+          if (res.status === 401 || res.status === 403) {
+            throw Object.assign(new Error(msg), { isAuthError: true });
+          }
+          throw new Error(msg);
+        }
+      }
+
+      return {
+        success: true,
+        modelUsed: targetModel,
+        fallbackFrom: targetModel !== primaryModel ? primaryModel : null,
+        models,
+        latencyMs: Date.now() - startedAt,
+      };
+    } catch (err) {
+      if (err.isAuthError) {
+        throw new Error(formatFriendlyAiError(err.message, targetModel));
+      }
+      const friendly = formatFriendlyAiError(err.name === 'AbortError' ? 'timed out' : err.message, targetModel);
+      if (targetModel === primaryModel) {
+        primaryErr = new Error(friendly);
+      }
+      lastErr = new Error(friendly);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  throw primaryErr || lastErr || new Error('Connection test failed.');
 };
 
 /**
@@ -266,86 +858,169 @@ If balances are not queried/relevant, set "balances": null.`;
 };
 
 /**
- * Sends a chat message to Gemini API with conversational history and application context.
+ * Sends a chat message to the configured AI provider (Gemini, OpenAI, Anthropic, DeepSeek, or Open Source)
+ * with conversational history and application context.
  */
-export const queryGeminiAssistant = async ({ message, history = [], context = {}, customApiKey = '' }) => {
+export const queryGeminiAssistant = async ({
+  message,
+  history = [],
+  context = {},
+  customApiKey = '',
+  customProvider = '',
+  customModel = '',
+  customBaseUrl = '',
+  strictModel = false,
+}) => {
   const apiKey = (customApiKey || getStoredGeminiApiKey()).trim();
+  const detectedFromKey = customApiKey ? detectProviderFromKey(apiKey) : null;
+  const provider =
+    customProvider ||
+    (detectedFromKey?.confident ? detectedFromKey.provider : null) ||
+    getStoredAiProvider();
+  const baseUrl =
+    customBaseUrl ||
+    (detectedFromKey?.baseUrl && provider === 'opensource' ? detectedFromKey.baseUrl : null) ||
+    getStoredCustomBaseUrl();
 
-  if (!apiKey) {
+  if (!apiKey && !(provider === 'opensource' && baseUrl && baseUrl.includes('localhost'))) {
     throw new Error('MISSING_API_KEY');
   }
 
   const systemInstruction = buildSystemPrompt(context);
 
-  // Convert chat history into Gemini contents format
+  // Convert chat history into provider-neutral messages + Gemini contents
   const formattedContents = [];
+  const chatMessages = [];
 
-  // Add past conversation turns
   for (const turn of history) {
     if (turn.role === 'user') {
-      formattedContents.push({
-        role: 'user',
-        parts: [{ text: turn.text }]
-      });
+      formattedContents.push({ role: 'user', parts: [{ text: turn.text }] });
+      chatMessages.push({ role: 'user', content: turn.text });
     } else if (turn.role === 'model' || turn.role === 'assistant') {
-      formattedContents.push({
-        role: 'model',
-        parts: [{ text: typeof turn.rawReply === 'string' ? turn.rawReply : turn.text }]
-      });
+      const assistantText = typeof turn.rawReply === 'string' ? turn.rawReply : turn.text;
+      formattedContents.push({ role: 'model', parts: [{ text: assistantText }] });
+      chatMessages.push({ role: 'assistant', content: assistantText });
     }
   }
 
-  // Add the current user query
-  formattedContents.push({
-    role: 'user',
-    parts: [{ text: message }]
-  });
+  formattedContents.push({ role: 'user', parts: [{ text: message }] });
+  chatMessages.push({ role: 'user', content: message });
 
   let lastError = null;
 
-  const preferredModel = getStoredGeminiModel();
-  const allModelIds = AVAILABLE_MODELS.map(m => m.id);
-  const modelsToTry = [
-    preferredModel,
-    ...allModelIds.filter(m => m !== preferredModel)
-  ];
+  const providerConfig = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
+  const preferredModel = customModel || getStoredGeminiModel() || providerConfig.defaultModel;
+  const cachedModels = getCachedProviderModels(provider) || providerConfig.defaultModels;
+  const allModelIds = cachedModels.map((m) => m.id);
+  const modelsToTry = strictModel
+    ? [preferredModel]
+    : [preferredModel, ...allModelIds.filter((m) => m !== preferredModel)].slice(0, 4);
 
   for (const modelName of modelsToTry) {
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+      let responseText = '';
 
-      const payload = {
-        contents: formattedContents,
-        systemInstruction: {
-          parts: [{ text: systemInstruction }]
-        },
-        generationConfig: {
+      if (provider === 'gemini') {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: formattedContents,
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+            },
+          }),
+        });
+
+        if (!response.ok) {
+          const errJson = await response.json().catch(() => ({}));
+          const errMessage = errJson?.error?.message || response.statusText;
+          if (response.status === 400 || response.status === 401 || response.status === 403) {
+            throw new Error(`API_KEY_INVALID: ${errMessage}`);
+          }
+          throw new Error(`Model ${modelName} error (${response.status}): ${errMessage}`);
+        }
+
+        const data = await response.json();
+        responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else if (provider === 'anthropic') {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model: modelName,
+            max_tokens: 2048,
+            temperature: 0.2,
+            system: systemInstruction,
+            messages: chatMessages,
+          }),
+        });
+
+        if (!response.ok) {
+          const errJson = await response.json().catch(() => ({}));
+          const errMessage = errJson?.error?.message || response.statusText;
+          if (response.status === 401 || response.status === 403) {
+            throw new Error(`API_KEY_INVALID: ${errMessage}`);
+          }
+          throw new Error(`Model ${modelName} error (${response.status}): ${errMessage}`);
+        }
+
+        const data = await response.json();
+        responseText = data?.content?.[0]?.text || '';
+      } else {
+        // OpenAI, DeepSeek, or Open Source / OpenAI-compatible
+        const endpointBase =
+          provider === 'openai'
+            ? 'https://api.openai.com/v1'
+            : provider === 'deepseek'
+              ? 'https://api.deepseek.com'
+              : (baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+
+        const headers = { 'Content-Type': 'application/json' };
+        if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+        if (endpointBase.includes('openrouter.ai')) {
+          headers['HTTP-Referer'] = typeof window !== 'undefined' ? window.location.origin : 'https://leavevault.app';
+          headers['X-Title'] = 'Leave Vault';
+        }
+
+        const bodyPayload = {
+          model: modelName,
           temperature: 0.2,
-          responseMimeType: 'application/json'
+          messages: [{ role: 'system', content: systemInstruction }, ...chatMessages],
+        };
+        if (provider === 'openai' && !/^(o1|o3|o4)/.test(modelName)) {
+          bodyPayload.response_format = { type: 'json_object' };
         }
-      };
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+        const response = await fetch(`${endpointBase}/chat/completions`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(bodyPayload),
+        });
 
-      if (!response.ok) {
-        const errJson = await response.json().catch(() => ({}));
-        const errMessage = errJson?.error?.message || response.statusText;
-
-        if (response.status === 400 || response.status === 401 || response.status === 403) {
-          throw new Error(`API_KEY_INVALID: ${errMessage}`);
+        if (!response.ok) {
+          const errJson = await response.json().catch(() => ({}));
+          const errMessage = errJson?.error?.message || response.statusText;
+          if (response.status === 401 || response.status === 403) {
+            throw new Error(`API_KEY_INVALID: ${errMessage}`);
+          }
+          throw new Error(`Model ${modelName} error (${response.status}): ${errMessage}`);
         }
-        throw new Error(`Model ${modelName} error (${response.status}): ${errMessage}`);
+
+        const data = await response.json();
+        responseText = data?.choices?.[0]?.message?.content || '';
       }
 
-      const data = await response.json();
-      const responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
       if (!responseText) {
-        throw new Error('Received empty response from Gemini API.');
+        throw new Error(`Received empty response from ${providerConfig.name} API.`);
       }
 
       // Parse JSON response
@@ -386,22 +1061,10 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
       const activeYear = context.selectedYear || new Date().getFullYear();
       let resolvedHolidays = parsed.holidays || null;
       const isHolidayQuery = /(holiday|holidays|diwali|christmas|eid|republic|independence|gandhi|holi|good friday|dussehra|long weekend|pongal|onam|raksha)/i.test(message);
-      if (!resolvedHolidays && isHolidayQuery) {
-        const holidaysSource = (context.holidays && context.holidays.length > 0) ? context.holidays : publicHolidays;
-        const msgLower = message.toLowerCase();
-        const matches = holidaysSource.filter(h => {
-          const nameMatch = h.name && msgLower.includes(h.name.toLowerCase().split(' ')[0]);
-          const monthMatches = [
-            'january', 'february', 'march', 'april', 'may', 'june', 
-            'july', 'august', 'september', 'october', 'november', 'december'
-          ];
-          const foundMonthIdx = monthMatches.findIndex(m => msgLower.includes(m));
-          const monthMatch = foundMonthIdx !== -1 && h.date && h.date.startsWith(`${activeYear}-${String(foundMonthIdx + 1).padStart(2, '0')}`);
-          return nameMatch || monthMatch;
-        });
-        if (matches.length > 0) {
-          resolvedHolidays = matches.slice(0, 4).map(h => ({ name: h.name, date: h.date }));
-        }
+      const hasActionCard = parsed.action && parsed.action !== 'none' && sanitizedDetails;
+      const isExplicitHolidayListQuery = /\b(list|what|which|show|all)\b.*\b(holiday|holidays)\b|\b(holidays in)\b/i.test(message);
+      if (hasActionCard && !isExplicitHolidayListQuery) {
+        resolvedHolidays = null;
       }
 
       // Compute accurate balances directly from context and bookedDates
@@ -420,10 +1083,11 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
       const wfhRemaining = Math.max(0, wfhTotal - wfhUsed);
 
       let resolvedBalances = parsed.balances || null;
-      const isLeaveQuery = /(balance|quota|leaves|leave|how many|my leaves|what do my|remaining|used|booked)/i.test(message) ||
-                           /(balance|quota|leaves|remaining)/i.test(parsed.reply || '');
+      const isBalanceQuery = /(balance|quota|remaining|leaves left|how many leaves|how much leave|my leaves|used leaves)/i.test(message);
       
-      if (isLeaveQuery && context.leaves) {
+      if (hasActionCard && !isBalanceQuery) {
+        resolvedBalances = null;
+      } else if (isBalanceQuery && context.leaves) {
         resolvedBalances = {
           pl: { 
             total: context.leaves.pl?.total ?? 15, 
@@ -484,7 +1148,8 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
       let finalReply = parsed.reply || "Here's what I found for you.";
       let bookedLeavesList = (parsed.bookedLeaves && parsed.bookedLeaves.length > 0) ? parsed.bookedLeaves : null;
 
-      const isMonthlyLeaveQuery = queriedMonthIdx !== -1;
+      const isPlanningOrWindowQuery = /\b(best|optimal|suggest|plan|recommend|window|windows|bridge|long weekend|trip|vacation|getaway|holiday|holidays|extend|maximize)\b/i.test(message);
+      const isMonthlyLeaveQuery = queriedMonthIdx !== -1 && !isPlanningOrWindowQuery;
       const isExplicitBookedQuery = /(which dates|what dates|list booked|show booked|booked dates|my booked dates|my schedule|my trips|what leaves have i booked|leaves i took|leaves took|eleave|summary of my leaves)/i.test(message);
 
       // Check for user-defined leave plans in this month
@@ -583,16 +1248,21 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
         bookedLeaves: bookedLeavesList,
         leavePlans: monthPlans,
         rawReply: responseText,
-        modelUsed: modelName
+        modelUsed: modelName,
+        providerUsed: provider
       };
 
     } catch (err) {
       lastError = err;
-      if (err.message?.startsWith('API_KEY_INVALID')) {
+      if (err.message?.startsWith('API_KEY_INVALID') || strictModel) {
         throw err;
       }
       console.warn(`[AiAssistantService] Model ${modelName} failed, attempting fallback...`, err);
     }
+  }
+
+  if (strictModel && lastError) {
+    throw lastError;
   }
 
   // Graceful local fallback for actions, trips, leaves, schedule & balance queries
@@ -743,36 +1413,51 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
       }
     }
 
-    // 4. TRIP PLANNING / VACATION STAGING INTENT
-    const isTripPlanIntent = /\b(plan|suggest|find|best|optimal|how is|any|looking for|windows?)\s+.*(trip|vacation|getaway|weekend|days?|october|november|december)/i.test(message) ||
-      /(trip|vacation|long weekend).*(october|november|december|january|february|march|april|may|june|july|august|september)/i.test(message);
+    // 4. TRIP PLANNING / VACATION STAGING / LEAVE WINDOW INTENT
+    const monthAbbrevMap = {
+      jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
+      may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7,
+      sep: 8, sept: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
+    };
+    const explicitMonthMatch = message.match(/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b/i);
+    const explicitYearMatch = message.match(/\b(202[5-9])\b/) || message.match(/['’](\d{2})\b/);
+    const resolvedFallbackYear = explicitYearMatch
+      ? (explicitYearMatch[1].length === 2 ? 2000 + parseInt(explicitYearMatch[1], 10) : parseInt(explicitYearMatch[1], 10))
+      : (context.selectedYear || new Date().getFullYear());
+
+    const isTripPlanIntent = /\b(plan|suggest|find|best|optimal|how is|any|looking for|windows?|recommend|maximize)\b.*\b(trip|vacation|getaway|weekend|window|windows|leave|leaves|days?|bridge|january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b/i.test(message) ||
+      /(trip|vacation|long weekend|leave window).*(october|november|december|january|february|march|april|may|june|july|august|september|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)/i.test(message);
     if (isTripPlanIntent) {
       const parsedNlp = parseNaturalLanguage(message);
-      const targetMonth = parsedNlp.targetMonth !== null ? parseInt(parsedNlp.targetMonth, 10) : 'all';
+      const targetMonth = explicitMonthMatch
+        ? monthAbbrevMap[explicitMonthMatch[1].toLowerCase()]
+        : (parsedNlp.targetMonth !== null ? parseInt(parsedNlp.targetMonth, 10) : 'all');
       const targetDuration = parsedNlp.targetDuration || 4;
 
-      const allHolidays = context.holidays || publicHolidays || [];
       const booked = (context.bookedDates || []).map(b => typeof b === 'string' ? b : b.date);
       const windows = findOptimalWindows({
         targetDuration,
         targetMonth,
-        bookedDates: booked
+        bookedDates: booked,
+        year: resolvedFallbackYear
       });
 
       if (windows && windows.length > 0) {
         const best = windows[0];
+        const totalDays = best.totalDaysOff ?? best.totalDays ?? 4;
+        const leavesCost = best.leavesRequired ?? best.leavesNeeded ?? best.leaveDates?.length ?? 1;
         const sObj = new Date(best.startDateStr);
         const eObj = new Date(best.endDateStr);
         const sFmt = sObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         const eFmt = eObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const planTitle = best.holidayName || `${best.totalDays}-Day Vacation`;
+        const planTitle = best.holidayName || `${totalDays}-Day Vacation`;
 
         const plRemaining = context.leaves && context.leaves.pl 
           ? Math.max(0, context.leaves.pl.total - context.leaves.pl.used)
           : 15;
-        if (best.leavesNeeded > plRemaining) {
+        if (leavesCost > plRemaining) {
           return {
-            reply: `A ${best.totalDays}-day trip from ${sFmt} to ${eFmt} requires ${best.leavesNeeded} PL days, but you only have ${plRemaining} PL remaining.`,
+            reply: `A ${totalDays}-day trip from ${sFmt} to ${eFmt} requires ${leavesCost} PL days, but you only have ${plRemaining} PL remaining.`,
             action: 'none',
             details: null,
             holidays: null,
@@ -785,16 +1470,16 @@ export const queryGeminiAssistant = async ({ message, history = [], context = {}
         }
 
         return {
-          reply: `Here's an optimal ${best.totalDays}-day vacation from ${sFmt} to ${eFmt} using only ${best.leavesNeeded} leave day${best.leavesNeeded > 1 ? 's' : ''}!`,
+          reply: `Here's an optimal ${totalDays}-day vacation from ${sFmt} to ${eFmt} using only ${leavesCost} leave day${leavesCost > 1 ? 's' : ''}!`,
           action: 'stage_plan',
           details: {
             planName: planTitle,
             startDate: best.startDateStr,
             endDate: best.endDateStr,
-            dates: best.allDates,
+            dates: best.leaveDates || best.allDates || [best.startDateStr],
             leaveType: 'pl',
-            leaveDaysCost: best.leavesNeeded,
-            totalTripDays: best.totalDays
+            leaveDaysCost: leavesCost,
+            totalTripDays: totalDays
           },
           holidays: null,
           balances: null,

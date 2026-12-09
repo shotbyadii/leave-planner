@@ -5,8 +5,9 @@ import {
   LogIn, LogOut, Download, Upload, Table, AlertCircle, ShieldCheck, 
   RotateCw, Trash2, AlertTriangle, ChevronRight, Camera, Building2, 
   Globe, Image as ImageIcon, Clock, Sparkles, Key, ExternalLink, Eye, EyeOff, Loader2, Bell,
-  Plus, ChevronDown, ChevronUp, Shield, Info, Check, Edit3, Heart, Moon, Umbrella, Baby, BookOpen, HandHeart, Activity
+  Plus, ChevronDown, ChevronUp, Shield, Info, Check, Edit3, Heart, Moon, Umbrella, Baby, BookOpen, HandHeart, Activity, Search
 } from 'lucide-react';
+import { AiProviderLogo } from './AiProviderLogo';
 import AppleWheelPicker from './AppleWheelPicker';
 import CompanyInput from './CompanyInput';
 import HolidayManager from './HolidayManager';
@@ -29,6 +30,17 @@ import {
   hasGeminiApiKey, 
   queryGeminiAssistant,
   AVAILABLE_MODELS,
+  AI_PROVIDERS,
+  OPENSOURCE_PRESETS,
+  detectProviderFromKey,
+  getStoredAiProvider,
+  setStoredAiProvider,
+  getStoredCustomBaseUrl,
+  setStoredCustomBaseUrl,
+  getCachedProviderModels,
+  clearCachedProviderModels,
+  fetchAvailableModels,
+  testAiConnection,
   getStoredGeminiModel,
   setStoredGeminiModel
 } from '../services/aiAssistantService';
@@ -185,12 +197,104 @@ const SettingsModal = ({
     setShowAddSpecialForm(false);
   };
 
-  // Gemini AI State
+  // Multi-Provider AI State
+  const [aiProvider, setAiProvider] = useState(() => getStoredAiProvider());
+  const [customBaseUrl, setCustomBaseUrl] = useState(() => getStoredCustomBaseUrl());
   const [geminiKey, setGeminiKey] = useState(() => getStoredGeminiApiKey());
-  const [selectedModel, setSelectedModel] = useState(() => getStoredGeminiModel());
+  const [selectedModel, setSelectedModel] = useState(() => (getStoredGeminiApiKey() ? getStoredGeminiModel() : ''));
+  const [dynamicModels, setDynamicModels] = useState(() => {
+    const key = getStoredGeminiApiKey();
+    if (!key) return [];
+    const p = getStoredAiProvider();
+    return getCachedProviderModels(p) || [];
+  });
+  const [modelsSource, setModelsSource] = useState(() => (getStoredGeminiApiKey() && getCachedProviderModels(getStoredAiProvider()) ? 'live' : 'none'));
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelsFetchError, setModelsFetchError] = useState('');
+  const [modelSearchQuery, setModelSearchQuery] = useState('');
   const [showKeyPlain, setShowKeyPlain] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
   const [testGeminiResult, setTestGeminiResult] = useState(null);
+
+  const hasActiveKeyInput = Boolean(geminiKey.trim() || (aiProvider === 'opensource' && customBaseUrl.includes('localhost')));
+
+  const loadModelsForProvider = async (prov, key, base) => {
+    const trimmed = (key || '').trim();
+    if (!trimmed && !(prov === 'opensource' && base && base.includes('localhost'))) {
+      setDynamicModels([]);
+      setModelsSource('none');
+      setModelsFetchError('');
+      setSelectedModel('');
+      return;
+    }
+    setLoadingModels(true);
+    setModelsFetchError('');
+    const result = await fetchAvailableModels({ provider: prov, apiKey: trimmed, baseUrl: base });
+    setDynamicModels(result.models);
+    setModelsSource(result.source);
+    if (result.error) setModelsFetchError(result.error);
+    if (result.models.length > 0 && !result.models.some((m) => m.id === selectedModel)) {
+      setSelectedModel(result.models[0].id);
+    } else if (result.models.length === 0) {
+      setSelectedModel('');
+    }
+    setLoadingModels(false);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (!hasActiveKeyInput) {
+      setDynamicModels([]);
+      setModelsSource('none');
+      setModelsFetchError('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      loadModelsForProvider(aiProvider, geminiKey, customBaseUrl);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [isOpen, aiProvider, geminiKey, customBaseUrl]);
+
+  const handleApiKeyChange = (val) => {
+    setGeminiKey(val);
+    setTestGeminiResult(null);
+    if (!val.trim()) {
+      setDynamicModels([]);
+      setModelsSource('none');
+      setModelsFetchError('');
+      setSelectedModel('');
+      setModelSearchQuery('');
+      clearCachedProviderModels();
+      return;
+    }
+    const detected = detectProviderFromKey(val);
+    if (detected && (detected.confident || (aiProvider === 'gemini' && val.trim().startsWith('sk-')))) {
+      if (detected.provider !== aiProvider) {
+        setAiProvider(detected.provider);
+        setSelectedModel('');
+      }
+      if (detected.baseUrl) {
+        setCustomBaseUrl(detected.baseUrl);
+      }
+    }
+  };
+
+  const handleProviderSelect = (prov) => {
+    setAiProvider(prov);
+    setTestGeminiResult(null);
+    setModelSearchQuery('');
+    setModelsFetchError('');
+    if (!geminiKey.trim() && !(prov === 'opensource' && customBaseUrl.includes('localhost'))) {
+      setDynamicModels([]);
+      setModelsSource('none');
+      setSelectedModel('');
+      return;
+    }
+    const cached = getCachedProviderModels(prov) || [];
+    setDynamicModels(cached);
+    setModelsSource(cached.length > 0 ? 'live' : 'none');
+    setSelectedModel(cached[0]?.id || '');
+  };
 
   // Holidays Staging State (from HolidayManager)
   const [holidaysStagingState, setHolidaysStagingState] = useState({
@@ -224,6 +328,8 @@ const SettingsModal = ({
     String(wfhPromptHour) !== String(propWfhPromptHour || '12') ||
     attendanceCatchupMode !== (propCatchupMode || 'multi_day') ||
     geminiKey.trim() !== getStoredGeminiApiKey() ||
+    aiProvider !== getStoredAiProvider() ||
+    customBaseUrl.trim() !== getStoredCustomBaseUrl() ||
     selectedModel !== getStoredGeminiModel() ||
     JSON.stringify(currentConfigs) !== initialSerializedConfigs
   );
@@ -235,6 +341,8 @@ const SettingsModal = ({
     setWfhPromptHour(propWfhPromptHour || '12');
     setAttendanceCatchupMode(propCatchupMode || 'multi_day');
     setGeminiKey(getStoredGeminiApiKey());
+    setAiProvider(getStoredAiProvider());
+    setCustomBaseUrl(getStoredCustomBaseUrl());
     setSelectedModel(getStoredGeminiModel());
     setCurrentConfigs(buildInitialLeaveConfigs({
       storedConfigs: propLeaveConfigs,
@@ -245,20 +353,35 @@ const SettingsModal = ({
   };
 
   const handleTestGeminiKey = async () => {
-    if (!geminiKey.trim()) {
-      setTestGeminiResult({ success: false, msg: 'Please enter a Gemini API Key first.' });
+    if (!hasActiveKeyInput) {
+      setTestGeminiResult({ success: false, msg: 'Please enter an API Key first.' });
       return;
     }
     setTestingGemini(true);
     setTestGeminiResult(null);
     try {
-      const res = await queryGeminiAssistant({
-        message: 'Ping: check connectivity and quota.',
-        customApiKey: geminiKey.trim()
+      const res = await testAiConnection({
+        provider: aiProvider,
+        apiKey: geminiKey.trim(),
+        model: selectedModel,
+        baseUrl: customBaseUrl.trim(),
       });
-      setTestGeminiResult({ success: true, msg: `Connected successfully using ${res.modelUsed || 'Gemini 2.5 Flash'}!` });
+      if (res.models?.length > 0) {
+        setDynamicModels(res.models);
+        setModelsSource('live');
+        setModelsFetchError('');
+      }
+      if (res.modelUsed) {
+        setSelectedModel(res.modelUsed);
+      }
+      setTestGeminiResult({
+        success: true,
+        msg: res.fallbackFrom
+          ? `Connected using ${res.modelUsed} (${res.fallbackFrom} unavailable, ${res.latencyMs}ms)`
+          : `Connected using ${res.modelUsed} (${res.latencyMs}ms)`,
+      });
     } catch (err) {
-      setTestGeminiResult({ success: false, msg: `Test failed: ${err.message || 'Check your key.'}` });
+      setTestGeminiResult({ success: false, msg: err.message || 'Check your key and model.' });
     } finally {
       setTestingGemini(false);
     }
@@ -322,9 +445,57 @@ const SettingsModal = ({
     reader.readAsDataURL(file);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    let finalModel = selectedModel;
+
+    // If an API key (or local endpoint) is configured and hasn't been verified yet, test before closing
+    const keyChangedOrUnverified = hasActiveKeyInput && (
+      !testGeminiResult?.success ||
+      geminiKey.trim() !== getStoredGeminiApiKey() ||
+      aiProvider !== getStoredAiProvider()
+    );
+
+    if (keyChangedOrUnverified) {
+      setTestingGemini(true);
+      setTestGeminiResult(null);
+      try {
+        const res = await testAiConnection({
+          provider: aiProvider,
+          apiKey: geminiKey.trim(),
+          model: selectedModel,
+          baseUrl: customBaseUrl.trim(),
+        });
+        if (res.models?.length > 0) {
+          setDynamicModels(res.models);
+          setModelsSource('live');
+          setModelsFetchError('');
+        }
+        if (res.modelUsed) {
+          finalModel = res.modelUsed;
+          setSelectedModel(res.modelUsed);
+        }
+        setTestGeminiResult({
+          success: true,
+          msg: res.fallbackFrom
+            ? `Connected using ${res.modelUsed} (${res.fallbackFrom} unavailable, ${res.latencyMs}ms)`
+            : `Connected using ${res.modelUsed} (${res.latencyMs}ms)`,
+        });
+      } catch (err) {
+        setActiveTab('ai');
+        setTestGeminiResult({
+          success: false,
+          msg: err.message || 'API key test failed.',
+        });
+        setTestingGemini(false);
+        return; // Keep modal open on failure
+      }
+      setTestingGemini(false);
+    }
+
+    setStoredAiProvider(aiProvider);
+    setStoredCustomBaseUrl(customBaseUrl.trim());
     setStoredGeminiApiKey(geminiKey.trim());
-    setStoredGeminiModel(selectedModel);
+    setStoredGeminiModel(finalModel);
     localStorage.setItem('attendance_catchup_mode', attendanceCatchupMode);
 
     const updatedQuotas = {};
@@ -885,68 +1056,26 @@ const SettingsModal = ({
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                           {annualConfigs.map((c) => (
-                            <div key={c.id} className="flex flex-col gap-2">
-                              <AppleWheelPicker
-                                code={c.shortCode}
-                                label={c.name}
-                                value={c.quota}
-                                onChange={(val) => updateConfig(c.id, { quota: val })}
-                                min={0} 
-                                max={45}
-                                customName={c.name}
-                                onCustomNameChange={(val) => updateConfig(c.id, { name: val, shortCode: deriveShortCode(val) })}
-                                color={c.color}
-                                onColorChange={(val) => updateConfig(c.id, { color: val })}
-                                onRemove={annualConfigs.length > 1 ? () => removeConfig(c.id) : null}
-                                maxConsecutive={c.constraints?.maxConsecutive}
-                                onMaxConsecutiveChange={(val) => updateConfig(c.id, { constraints: { ...(c.constraints || {}), maxConsecutive: val } })}
-                              />
-
-                              {/* Policy Rules & Constraints Drawer */}
-                              <div className="bg-card/70 border border-border/80 rounded-2xl p-2.5 flex flex-col gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setExpandedConfigId(expandedConfigId === c.id ? null : c.id)}
-                                  className="w-full flex items-center justify-between text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                                >
-                                  <span className="flex items-center gap-1.5 font-mono">
-                                    <Shield size={12} className="text-amber-500" /> Rules & Policy Constraints
-                                  </span>
-                                  {expandedConfigId === c.id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                                </button>
-
-                                {expandedConfigId === c.id && (
-                                  <motion.div
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: 'auto' }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    className="flex flex-col gap-2 pt-2 border-t border-border/50"
-                                  >
-                                    <ConsecutiveLimitControl
-                                      value={c.constraints?.maxConsecutive}
-                                      onChange={(val) => updateConfig(c.id, { constraints: { ...(c.constraints || {}), maxConsecutive: val } })}
-                                      defaultLimit={2}
-                                    />
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-[11px] font-medium text-muted-foreground font-mono">Require Note / Document</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => updateConfig(c.id, { constraints: { requiresNote: !c.constraints?.requiresNote } })}
-                                        className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer ${
-                                          c.constraints?.requiresNote ? 'bg-primary' : 'bg-muted border border-border'
-                                        }`}
-                                      >
-                                        <span className={`w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 transition-all ${
-                                          c.constraints?.requiresNote ? 'left-4.5' : 'left-0.5'
-                                        }`} />
-                                      </button>
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </div>
-                            </div>
+                            <AppleWheelPicker
+                              key={c.id}
+                              code={c.shortCode}
+                              label={c.name}
+                              value={c.quota}
+                              onChange={(val) => updateConfig(c.id, { quota: val })}
+                              min={0} 
+                              max={45}
+                              customName={c.name}
+                              onCustomNameChange={(val) => updateConfig(c.id, { name: val, shortCode: deriveShortCode(val) })}
+                              color={c.color}
+                              onColorChange={(val) => updateConfig(c.id, { color: val })}
+                              onRemove={annualConfigs.length > 1 ? () => removeConfig(c.id) : null}
+                              maxConsecutive={c.constraints?.maxConsecutive}
+                              onMaxConsecutiveChange={(val) => updateConfig(c.id, { constraints: { ...(c.constraints || {}), maxConsecutive: val } })}
+                              requiresNote={Boolean(c.constraints?.requiresNote)}
+                              onRequiresNoteChange={(val) => updateConfig(c.id, { constraints: { ...(c.constraints || {}), requiresNote: val } })}
+                            />
                           ))}
                         </div>
 
@@ -1594,54 +1723,68 @@ const SettingsModal = ({
                   {/* Engine Overview Card */}
                   <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 bg-primary/10 text-primary rounded-2xl flex-shrink-0">
-                        <Sparkles size={16} />
+                      <div className="p-2.5 bg-card border border-border/70 rounded-2xl flex-shrink-0 shadow-xs">
+                        <AiProviderLogo provider={aiProvider} size={18} />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-foreground leading-tight">Bring Your Own API Key</h4>
+                        <h4 className="text-xs font-bold text-foreground leading-tight">
+                          Bring Your Own API Key • {AI_PROVIDERS[aiProvider]?.name || 'AI Provider'}
+                        </h4>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           Private • Zero data tracking • Stored locally on your device
                         </p>
                       </div>
                     </div>
                     <span className={`text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full border ${
-                      geminiKey.trim() 
+                      (geminiKey.trim() || (aiProvider === 'opensource' && customBaseUrl.includes('localhost')))
                         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' 
                         : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
                     }`}>
-                      {geminiKey.trim() ? 'Connected ✓' : 'Not Connected'}
+                      {(geminiKey.trim() || (aiProvider === 'opensource' && customBaseUrl.includes('localhost'))) ? 'Connected ✓' : 'Not Connected'}
                     </span>
                   </div>
 
-                  {/* API Key Input Card */}
+                  {/* Provider & API Key Input Card */}
                   <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-black uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
                         <Key size={14} className="text-primary" /> API Key
                       </label>
                       <a 
-                        href="https://aistudio.google.com/app/apikey" 
+                        href={AI_PROVIDERS[aiProvider]?.keyUrl || 'https://aistudio.google.com/app/apikey'} 
                         target="_blank" 
                         rel="noreferrer"
                         className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
                       >
-                        Get a free key (Google Gemini) <ExternalLink size={11} />
+                        {hasActiveKeyInput ? AI_PROVIDERS[aiProvider]?.keyLabel : 'Get a free Gemini key'} <ExternalLink size={11} />
                       </a>
                     </div>
 
                     <div className="relative flex items-center">
+                      <div className="absolute left-3.5 flex items-center gap-1.5 pointer-events-none">
+                        {hasActiveKeyInput ? (
+                          <AiProviderLogo provider={aiProvider} size={15} />
+                        ) : (
+                          <Sparkles size={14} className="text-muted-foreground/60" />
+                        )}
+                      </div>
                       <input
                         type={showKeyPlain ? 'text' : 'password'}
                         value={geminiKey}
-                        onChange={(e) => setGeminiKey(e.target.value)}
-                        placeholder="Paste your API key (starts with AIzaSy...)"
-                        className="w-full bg-card border border-border rounded-2xl px-4 pr-20 py-2.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-inner"
+                        onChange={(e) => handleApiKeyChange(e.target.value)}
+                        placeholder="Paste any API key (Gemini, OpenAI, Anthropic, DeepSeek, OpenRouter, Groq)..."
+                        className="w-full bg-card border border-border rounded-2xl pl-10 pr-24 py-2.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-inner"
                       />
                       <div className="absolute right-2 flex items-center gap-1">
+                        {hasActiveKeyInput && (
+                          <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border/70 hidden sm:inline">
+                            {AI_PROVIDERS[aiProvider]?.shortName}
+                          </span>
+                        )}
                         {geminiKey && (
                           <button
                             type="button"
-                            onClick={() => setGeminiKey('')}
+                            onClick={() => handleApiKeyChange('')}
                             title="Clear Key"
                             className="p-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                           >
@@ -1659,14 +1802,78 @@ const SettingsModal = ({
                       </div>
                     </div>
 
+                    {/* Subtle DeepSeek / Custom Endpoint toggle only when relevant */}
+                    {(aiProvider === 'openai' || aiProvider === 'deepseek') && geminiKey.trim().startsWith('sk-') && !geminiKey.trim().startsWith('sk-proj-') && (
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
+                        <span>Detected <code className="font-mono text-foreground">sk-</code> key as <strong>{AI_PROVIDERS[aiProvider]?.shortName}</strong>.</span>
+                        <button
+                          type="button"
+                          onClick={() => handleProviderSelect(aiProvider === 'openai' ? 'deepseek' : 'openai')}
+                          className="text-primary font-bold hover:underline cursor-pointer"
+                        >
+                          Switch to {aiProvider === 'openai' ? 'DeepSeek' : 'OpenAI'}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Open Source / Custom Endpoint Selector (auto-shown for sk-or-/gsk_ or toggled for Ollama) */}
+                    {aiProvider === 'opensource' && (
+                      <div className="flex flex-col gap-2 pt-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {OPENSOURCE_PRESETS.map((preset) => {
+                            const isPresetActive = preset.baseUrl
+                              ? customBaseUrl === preset.baseUrl
+                              : !OPENSOURCE_PRESETS.some((x) => x.baseUrl && x.baseUrl === customBaseUrl);
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => {
+                                  if (preset.baseUrl) setCustomBaseUrl(preset.baseUrl);
+                                }}
+                                className={`px-2.5 py-1 rounded-xl border text-[10px] font-mono font-bold transition-all cursor-pointer ${
+                                  isPresetActive
+                                    ? 'bg-primary/10 border-primary text-primary'
+                                    : 'bg-card border-border/70 text-muted-foreground hover:text-foreground'
+                                }`}
+                              >
+                                {preset.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <input
+                          type="text"
+                          value={customBaseUrl}
+                          onChange={(e) => setCustomBaseUrl(e.target.value)}
+                          placeholder="OpenAI-compatible Base URL (e.g. https://openrouter.ai/api/v1)"
+                          className="w-full bg-card border border-border rounded-2xl px-3.5 py-2 text-[11px] font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-inner"
+                        />
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[11px] text-muted-foreground">
-                        Key stays strictly in your browser's local storage.
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[11px] text-muted-foreground">
+                          Stored locally in browser.
+                        </span>
+                        {!geminiKey.trim() && aiProvider !== 'opensource' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAiProvider('opensource');
+                              setCustomBaseUrl('http://localhost:11434/v1');
+                            }}
+                            className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                          >
+                            Use Ollama / local URL
+                          </button>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={handleTestGeminiKey}
-                        disabled={testingGemini || !geminiKey.trim()}
+                        disabled={testingGemini || (!geminiKey.trim() && !(aiProvider === 'opensource' && customBaseUrl.includes('localhost')))}
                         className="px-4 py-2 bg-card border border-border hover:bg-muted text-foreground disabled:opacity-40 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
                       >
                         {testingGemini ? <Loader2 size={13} className="animate-spin text-primary" /> : <Sparkles size={13} className="text-primary" />}
@@ -1684,24 +1891,37 @@ const SettingsModal = ({
                     )}
                   </div>
 
-                  {/* Accessible Models Selection Section */}
+                  {/* Dynamic Models Selection Section — only shown when a key or local endpoint is active */}
+                  {hasActiveKeyInput && (
                   <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex flex-col">
-                        <label className="text-xs font-black uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
-                          <SlidersHorizontal size={14} className="text-primary" /> Active AI Model Selection
+                        <label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                          <SlidersHorizontal size={13} className="text-primary" /> Active Model
                         </label>
                         <span className="text-[11px] text-muted-foreground mt-0.5">
-                          Select the Gemini model your API key connects to.
+                          {loadingModels ? 'Fetching models...' : `${dynamicModels.length} available`}
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                        {AVAILABLE_MODELS.find(m => m.id === selectedModel)?.name || 'Gemini 2.5 Flash'}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => loadModelsForProvider(aiProvider, geminiKey, customBaseUrl)}
+                        disabled={loadingModels}
+                        title="Refresh models"
+                        className="p-1.5 rounded-xl bg-card border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-40"
+                      >
+                        <RotateCw size={12} className={loadingModels ? 'animate-spin text-primary' : ''} />
+                      </button>
                     </div>
 
+                    {modelsFetchError && (
+                      <div className="text-[11px] text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+                        {modelsFetchError}
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 gap-2">
-                      {AVAILABLE_MODELS.map((m) => {
+                      {dynamicModels.map((m) => {
                         const isSelected = selectedModel === m.id;
                         return (
                           <div
@@ -1719,66 +1939,22 @@ const SettingsModal = ({
                               }`}>
                                 {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                               </div>
-                              <div className="flex flex-col min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs font-bold text-foreground">
-                                    {m.name}
-                                  </span>
-                                  <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/80">
-                                    {m.badge}
-                                  </span>
-                                  <span className="text-[9px] font-mono text-muted-foreground">
-                                    • {m.speed}
-                                  </span>
-                                </div>
-                                <p className="text-[11px] text-muted-foreground truncate">
-                                  {m.description}
-                                </p>
+                              <AiProviderLogo provider={aiProvider} size={15} className="flex-shrink-0 opacity-90" />
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-xs font-bold text-foreground truncate">
+                                  {m.name}
+                                </span>
                               </div>
                             </div>
-                            <span className="text-[10px] font-mono text-muted-foreground flex-shrink-0 font-medium hidden sm:inline">
-                              {m.tier}
+                            <span className="text-[10px] font-mono text-muted-foreground flex-shrink-0">
+                              {m.id}
                             </span>
                           </div>
                         );
                       })}
                     </div>
                   </div>
-
-                  {/* Important Note About API Rate Limits vs Google AI Pro */}
-                  <div className="bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/40 rounded-3xl p-4 flex flex-col gap-2">
-                    <h4 className="text-xs font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-blue-500" /> Google AI Pro vs Google AI Studio API Keys
-                    </h4>
-                    <p className="text-[11px] text-blue-800/80 dark:text-blue-300/80 leading-relaxed">
-                      Your Google AI Pro / Gemini Advanced consumer subscription powers consumer web chat (<code className="px-1 rounded bg-blue-100 dark:bg-blue-900/40 font-mono text-[10px]">gemini.google.com</code>) and Antigravity OAuth. Developer API calls use <strong>Google AI Studio project quotas</strong>.
-                    </p>
-                    <p className="text-[11px] text-blue-800/80 dark:text-blue-300/80 leading-relaxed">
-                      • <strong>Free Tier Keys</strong> have strict rate limits (~15–20 requests/minute).<br />
-                      • To unlock <strong>1,000+ RPM</strong> and avoid quota throttling, switch to <strong>Gemini 2.5 Flash</strong> or enable Pay-as-you-go billing in <a href="https://aistudio.google.com" target="_blank" rel="noreferrer" className="underline font-bold hover:text-blue-600 dark:hover:text-blue-200">Google AI Studio</a>.
-                    </p>
-                  </div>
-
-                  {/* Capabilities List Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-1.5">
-                      <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        🌴 Conversational Trip Staging
-                      </h4>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Ask things like "Plan a 4-day trip in October" to automatically find dates, optimize leaves, and stage your vacation.
-                      </p>
-                    </div>
-
-                    <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-1.5">
-                      <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        📑 Instant Holiday Extraction
-                      </h4>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Drop an image or PDF of your company's holiday list to automatically detect all dates and holiday names with zero manual entry.
-                      </p>
-                    </div>
-                  </div>
+                  )}
                 </motion.div>
               )}
 
@@ -1908,9 +2084,11 @@ const SettingsModal = ({
                 <button
                   type="button"
                   onClick={handleSave}
-                  className="px-6 py-2.5 bg-primary text-primary-foreground font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all ml-auto cursor-pointer"
+                  disabled={testingGemini}
+                  className="px-6 py-2.5 bg-primary text-primary-foreground font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 transition-all ml-auto cursor-pointer"
                 >
-                  <Save size={14} /> Save Changes
+                  {testingGemini ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                  {testingGemini ? 'Testing Key...' : 'Save Changes'}
                 </button>
               </>
             )}

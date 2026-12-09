@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shield, Check, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 
 /**
  * Reusable Slate Design System control for consecutive leave day policy limits.
@@ -54,47 +54,34 @@ export const ConsecutiveLimitControl = ({
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      {/* Checkbox Trigger Header */}
+      {/* Unified Toggle Row */}
       <div 
         onClick={handleToggle}
         className="flex items-center justify-between gap-2 cursor-pointer select-none group"
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={isLimited}
-            data-testid={testId}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleToggle();
-            }}
-            className={`w-4 h-4 rounded-md border-2 flex items-center justify-center transition-all cursor-pointer flex-shrink-0 ${
-              isLimited
-                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
-                : 'bg-card border-border hover:border-foreground/50 text-transparent'
-            }`}
-          >
-            <Check 
-              size={11} 
-              strokeWidth={3.5} 
-              className={`transition-transform ${isLimited ? 'opacity-100 scale-100' : 'opacity-0 scale-75'}`} 
-            />
-          </button>
-          
-          <span className={`font-mono ${compact ? 'text-[10px]' : 'text-xs'} font-bold flex items-center gap-1.5 transition-colors ${
-            isLimited ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'
-          }`}>
-            <Shield size={compact ? 11 : 12} className={isLimited ? 'text-amber-500' : 'text-muted-foreground/60'} />
-            <span>Limit consecutive days?</span>
-          </span>
-        </div>
+        <span className={`font-mono ${compact ? 'text-[11px]' : 'text-xs'} font-medium transition-colors truncate ${
+          isLimited ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground'
+        }`}>
+          Limit consecutive days
+        </span>
 
-        {isLimited && (
-          <span className="text-[10px] font-mono font-bold text-amber-500 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md flex-shrink-0">
-            Max {currentCount}d
-          </span>
-        )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isLimited}
+          data-testid={testId}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleToggle();
+          }}
+          className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer flex-shrink-0 ${
+            isLimited ? 'bg-emerald-500' : 'bg-muted-foreground/30 border border-border'
+          }`}
+        >
+          <span className={`w-3.5 h-3.5 rounded-full bg-white shadow-xs absolute top-0.5 left-0.5 transition-transform duration-150 ${
+            isLimited ? 'translate-x-4' : 'translate-x-0'
+          }`} />
+        </button>
       </div>
 
       {/* Expandable Counter Drawer */}
@@ -104,10 +91,10 @@ export const ConsecutiveLimitControl = ({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
             className="overflow-hidden"
           >
-            <div className={`flex items-center justify-between pt-1.5 pb-0.5 ${compact ? 'pl-6' : 'pl-6 pr-1'}`}>
+            <div className="flex items-center justify-between pt-1 pb-0.5">
               <span className="text-[10px] text-muted-foreground font-mono">
                 Allowed in a row:
               </span>

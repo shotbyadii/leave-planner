@@ -2,6 +2,26 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.2] - 2026-12-09
+### Added
+- **Multi-Provider AI & Live Model Discovery**:
+  - Added [`AiProviderLogo.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AiProviderLogo.jsx) with brand SVG marks for Google Gemini, OpenAI, Anthropic, DeepSeek, and Open Source/compatible endpoints (OpenRouter, Groq, Together AI, Ollama).
+  - Updated [`aiAssistantService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/aiAssistantService.js) with automatic provider detection from API key prefixes (`AIza`/`AQ.`, `sk-ant-`, `sk-or-`, `gsk_`, `sk-proj-`/`sk-`), curated live model fetching (`fetchAvailableModels`), fast 5s-timeout connection verification (`testAiConnection`), and single-sentence error formatting (`formatFriendlyAiError`).
+  - Updated [`SettingsModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SettingsModal.jsx) and [`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx) so saving verifies active API keys before closing and hides the model list when no key is configured.
+
+### Changed
+- **UX Tightening & Quota Policy Consolidation**:
+  - Unified `Limit consecutive days` and `Require note / document` into a single animated collapsible `Rules & Policy` drawer inside [`AppleWheelPicker.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AppleWheelPicker.jsx) with collapsible color swatches, consistent toggle switches (`bg-emerald-500`), and full Desktop/Mobile parity.
+  - Tightened [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx) and [`MobileMenuSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileMenuSheet.jsx) by fixing single-line headers, single-column holiday cards, and verbose empty states.
+
+### Fixed
+- **Assistant Intent Routing & Optimizer Leave Cost Display**:
+  - Fixed month-query override in [`aiAssistantService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/aiAssistantService.js) so prompts like `"best leave window in jan'27?"` return optimal leave window recommendations instead of `"You have no leaves booked"`.
+  - Fixed missing `L COST` numbers in [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx) by reading `leavesRequired`.
+  - Updated [`public/sw.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/sw.js) (`leave-vault-v0.9.2`) to bypass caching for `localhost` / Vite dev modules.
+
+---
+
 ## [v0.9.1] - 2026-12-07
 ### Changed
 - **Notification Action Deep-Link into Attendance Modal**:

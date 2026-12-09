@@ -162,7 +162,7 @@ const OptimizerPanel = ({
   const INITIAL_WELCOME_MSG = {
     id: 'welcome',
     role: 'assistant',
-    text: "👋 What are we planning? Ask me to find long weekends, plan a vacation, log WFH, or check your remaining leaves.",
+    text: "What are we planning? Ask about long weekends, trips, WFH, or leave balances.",
     action: 'none',
     details: null,
     balances: null
@@ -641,31 +641,31 @@ const OptimizerPanel = ({
   // Render Suggestions List Sub-component
   const renderSuggestionsList = () => (
     <div ref={suggestionsSectionRef} className="flex-1 overflow-y-auto no-scrollbar p-3 space-y-2.5">
-      <div className="flex items-center justify-between px-1 py-1">
-        <span className="text-xs font-black uppercase tracking-wider text-foreground font-mono flex items-center gap-1.5">
-          <Lightbulb size={13} className="text-amber-500" />
-          {panelViewMode === 'ai' ? 'Live Optimization Picks' : (optimizerMode === 'best' ? 'Best Ratio Picks' : `${targetLeaves}-Day Optimizations`)}
+      <div className="flex items-center justify-between gap-2 px-1 py-1">
+        <span className="text-xs font-bold tracking-tight text-foreground font-mono flex items-center gap-1.5 truncate">
+          <Lightbulb size={13} className="text-amber-500 flex-shrink-0" />
+          <span className="truncate">
+            {panelViewMode === 'ai' ? 'Optimization Picks' : (optimizerMode === 'best' ? 'Best Ratio Picks' : `${targetLeaves}-Day Picks`)}
+          </span>
         </span>
-        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border whitespace-nowrap flex-shrink-0 ${
           maxUsableLeaves === 0 
             ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/30' 
             : 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
         }`}>
-          {maxUsableLeaves === 0 ? '0 Leaves Left' : `Max ${maxUsableLeaves} Usable`}
+          {maxUsableLeaves === 0 ? '0 left' : `Max ${maxUsableLeaves}d`}
         </span>
       </div>
 
       {maxUsableLeaves <= 0 ? (
-        <div className="p-6 text-center text-muted-foreground flex flex-col items-center gap-2.5 bg-muted/20 border border-border/60 rounded-2xl my-2">
-          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center">
-            <Compass size={20} className="stroke-2" />
+        <div className="p-5 text-center text-muted-foreground flex flex-col items-center gap-2 bg-muted/20 border border-border/60 rounded-2xl my-2">
+          <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center">
+            <Compass size={18} className="stroke-2" />
           </div>
-          <div className="space-y-1">
-            <h4 className="text-xs font-bold text-foreground font-mono">0 Leaves Available</h4>
-            <p className="text-[11px] text-muted-foreground max-w-xs leading-relaxed">
-              All annual leave balance is currently exhausted. No trip suggestions are possible until additional leave quota is added or existing leaves are unbooked.
-            </p>
-          </div>
+          <h4 className="text-xs font-bold text-foreground font-mono">0 Leaves Available</h4>
+          <p className="text-[11px] text-muted-foreground max-w-[230px] leading-snug">
+            No annual leaves left — unbook a day or increase your quota.
+          </p>
         </div>
       ) : suggestions.length === 0 ? (
         <div className="p-6 text-center text-muted-foreground flex flex-col items-center gap-2">
@@ -700,9 +700,6 @@ const OptimizerPanel = ({
                     <span className="text-[10px] uppercase tracking-wider font-black text-amber-500 dark:text-amber-400">
                       {s.totalDaysOff} DAYS OFF
                     </span>
-                    <span className="text-[8px] font-bold uppercase tracking-wider bg-background/10 text-background/80 px-1.5 py-0.5 rounded-sm font-mono">
-                      TOP PICK
-                    </span>
                   </div>
 
                   <h4 className="font-bold text-sm leading-tight text-background tracking-tight truncate">
@@ -717,7 +714,7 @@ const OptimizerPanel = ({
                 <div className="flex items-center gap-2.5 flex-shrink-0">
                   <div className="text-right">
                     <span className="text-base font-black font-mono text-background leading-none">
-                      {s.leavesNeeded}<span className="text-[10px] ml-0.5 text-background/60">L</span>
+                      {s.leavesRequired ?? s.leavesNeeded ?? s.leaveDates?.length ?? 0}<span className="text-[10px] ml-0.5 text-background/60">L</span>
                     </span>
                     <span className="block text-[8px] font-mono uppercase text-background/50 mt-0.5">
                       COST
@@ -757,7 +754,7 @@ const OptimizerPanel = ({
 
               <div className="flex items-center gap-2 flex-shrink-0">
                 <div className="text-right">
-                  <span className="text-sm font-black font-mono text-foreground">{s.leavesNeeded}</span>
+                  <span className="text-sm font-black font-mono text-foreground">{s.leavesRequired ?? s.leavesNeeded ?? s.leaveDates?.length ?? 0}</span>
                   <span className="text-[9px] font-bold text-muted-foreground ml-0.5">L</span>
                   <span className="block text-[8px] font-mono uppercase text-muted-foreground">COST</span>
                 </div>
@@ -989,8 +986,8 @@ const OptimizerPanel = ({
                         {msg.text}
                       </div>
 
-                      {/* Visual Leave Balances Progress Widget */}
-                      {msg.balances && (
+                      {/* Visual Leave Balances Progress Widget (skip when an actionable plan/booking card is shown) */}
+                      {msg.balances && !(msg.action && msg.action !== 'none' && msg.details) && (
                         <div className="w-full bg-white/90 dark:bg-slate-900/85 border border-blue-200/60 dark:border-white/15 rounded-2xl p-2.5 shadow-xs flex flex-col gap-2 backdrop-blur-md">
                           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground dark:text-white/70 flex items-center gap-1.5">
                             <Sparkles size={11} className="text-blue-500 dark:text-blue-300" /> Remaining Quota
@@ -1149,15 +1146,15 @@ const OptimizerPanel = ({
                         );
                       })()}
 
-                        {/* Visual Holiday Badges Card */}
-                        {msg.holidays && msg.holidays.length > 0 && (
+                        {/* Visual Holiday Badges Card (skip when an actionable plan/booking card is already shown) */}
+                        {msg.holidays && msg.holidays.length > 0 && !(msg.action && msg.action !== 'none' && msg.details) && (
                           <div className="w-full bg-white/90 dark:bg-slate-900/85 border border-blue-200/60 dark:border-white/15 rounded-2xl p-2.5 shadow-xs flex flex-col gap-2 backdrop-blur-md">
                             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground dark:text-white/70 flex items-center justify-between">
                               <span className="flex items-center gap-1.5">
                                 <Sparkles size={11} className="text-amber-500" /> Holidays ({msg.holidays.length})
                               </span>
                             </span>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-1 gap-1.5">
                               {msg.holidays.map((h, hIdx) => {
                                 const dObj = new Date(h.date);
                                 const formatted = !isNaN(dObj.getTime())
