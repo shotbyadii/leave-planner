@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookies &amp; Local Storage Notice - Leave Vault</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #121214;
+      --card-muted: #18181b;
+      --border: #27272a;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --text-sub: #71717a;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.65;
+      padding: 32px 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85);
+    }
+    .top-gradient {
+      height: 4px;
+      background: linear-gradient(90deg, #10b981 0%, #06b6d4 50%, #3b82f6 100%);
+      width: 100%;
+    }
+    .header {
+      padding: 40px 36px 28px 36px;
+      border-bottom: 1px solid var(--border);
+      background-color: rgba(24, 24, 27, 0.4);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .brand-icon img { width: 100%; height: 100%; object-fit: contain; }
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #e4e4e7;
+      font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      font-family: ui-monospace, 'Geist Mono', SFMono-Regular, monospace;
+      color: var(--accent-emerald);
+      background-color: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 6px;
+      padding: 2px 8px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .last-updated {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-family: ui-monospace, 'Geist Mono', SFMono-Regular, monospace;
+    }
+    .content { padding: 36px; }
+    .intro-box {
+      background-color: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 32px;
+      font-size: 14px;
+      color: #d4d4d8;
+    }
+    h2 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      margin: 32px 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h2 span.num {
+      color: var(--accent-emerald);
+      font-family: ui-monospace, 'Geist Mono', monospace;
+      font-size: 15px;
+    }
+    p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      line-height: 1.7;
+    }
+    ul {
+      margin: 10px 0 18px 24px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    li { margin-bottom: 8px; line-height: 1.6; }
+    li strong { color: #f4f4f5; }
+    code {
+      font-family: 'Geist Mono', ui-monospace, monospace;
+      font-size: 12px;
+      background: #18181b;
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: #e4e4e7;
+    }
+    .footer {
+      padding: 28px 36px;
+      border-top: 1px solid var(--border);
+      background-color: #0d0d0f;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer a {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .footer a:hover { text-decoration: underline; }
+    .nav-btn {
+      display: inline-block;
+      padding: 8px 18px;
+      background-color: #ffffff;
+      color: #09090b !important;
+      text-decoration: none !important;
+      font-weight: 800;
+      font-size: 12px;
+      border-radius: 12px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background-color: #e4e4e7; }
+    @media (max-width: 640px) {
+      .header, .content, .footer { padding: 24px 20px; }
+      h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-gradient"></div>
+
+    <div class="header">
+      <div class="brand-row">
+        <div class="brand-icon">
+          <img src="/logo.png" alt="Leave Vault" />
+        </div>
+        <span class="brand-title">LEAVE VAULT</span>
+        <span class="badge">COOKIES &amp; STORAGE</span>
+      </div>
+      <h1>Cookies &amp; Local Storage Notice</h1>
+      <p class="last-updated">Effective Date: December 11, 2026</p>
+    </div>
+
+    <div class="content">
+      <div class="intro-box">
+        <strong>Zero Tracking Cookies:</strong> Leave Vault does <strong>not</strong> use advertising, behavioral analytics, or third-party tracking cookies. We use only strictly necessary browser storage to keep you signed in, remember your preferences, and support offline PWA functionality.
+      </div>
+
+      <h2><span class="num">1.</span> Browser Storage Mechanisms We Use</h2>
+      <ul>
+        <li><strong>Authentication Session (<code>localStorage</code>):</strong> Supabase stores your authenticated session token locally (<code>sb-*-auth-token</code>) so you remain signed in across reloads.</li>
+        <li><strong>UI &amp; Policy Preferences (<code>localStorage</code>):</strong> Stores your chosen theme, calendar style, leave category labels/colors/quotas, check-in reminder hour, and optional client-side AI provider settings/API key.</li>
+        <li><strong>Interactive Demo Sandbox (<code>sessionStorage</code>):</strong> When using Demo Mode, temporary mock profile, plans, and leave records are isolated in <code>sessionStorage</code> and cleared when the tab or session ends.</li>
+        <li><strong>Offline Attendance Queue (<code>IndexedDB</code>):</strong> The <code>leave-vault-db</code> store queues background notification attendance actions when offline and syncs them when you reopen the app.</li>
+        <li><strong>PWA Asset Cache (Service Worker):</strong> Caches static application shell assets (icons, manifest, stylesheets) for fast loading and offline resilience.</li>
+      </ul>
+
+      <h2><span class="num">2.</span> Managing or Clearing Storage</h2>
+      <p>
+        You can clear all local application storage at any time via your browser&rsquo;s Site Settings or by signing out and using <em>Delete Account &amp; Data</em> in Settings. Clearing authentication storage will sign you out of your cloud-synced session.
+      </p>
+    </div>
+
+    <div class="footer">
+      <div style="font-size: 12px; color: var(--text-sub);">
+        &copy; 2026 Leave Vault. All rights reserved. &bull; <a href="/privacy.html">Privacy Policy</a> &bull; <a href="/terms.html">Terms of Service</a>
+      </div>
+      <a href="/" class="nav-btn">Return to App &rarr;</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -23,6 +23,7 @@ export const ExistingLeaveDetailContent = ({
   calendarStyle = 'classic' 
 }) => {
   const [tickerData, setTickerData] = useState(null);
+  const [isMutating, setIsMutating] = useState(false);
 
   if (!leaveObj || !leaveObj.targetLeave) return null;
   const { targetLeave, tripDates = [], associatedPlan = null } = leaveObj;
@@ -41,11 +42,13 @@ export const ExistingLeaveDetailContent = ({
     }
   }
 
+  const wfhConfig = Array.isArray(leaveConfigs) ? leaveConfigs.find(c => c.id === 'wfh') : null;
+  const effectiveMaxWfh = wfhConfig?.quota ?? leaves?.wfh?.total ?? maxWfh ?? 10;
   const targetMonthKey = targetDateStr ? targetDateStr.substring(0, 7) : '';
   const wfhUsedThisMonth = Array.isArray(bookedDates)
     ? bookedDates.filter(b => b && b.type === 'wfh' && typeof b.date === 'string' && b.date.startsWith(targetMonthKey)).length
     : 0;
-  const remainingWfh = Math.max(0, maxWfh - wfhUsedThisMonth);
+  const remainingWfh = Math.max(0, effectiveMaxWfh - wfhUsedThisMonth);
 
   const planStart = associatedPlan ? new Date(associatedPlan.start_date || associatedPlan.startDate) : null;
   const planEnd = associatedPlan ? new Date(associatedPlan.end_date || associatedPlan.endDate) : null;
@@ -74,20 +77,26 @@ export const ExistingLeaveDetailContent = ({
 
   const leaveTypeName = isLop ? 'Unpaid Leave (LOP)' : (activeConfig?.name || (leaveNames && leaveNames[leaveType]) || (leaves && leaves[leaveType] && (leaves[leaveType].name || leaves[leaveType].label)) || `${leaveType.toUpperCase()} Leave`);
 
-  const handleTriggerCancelLeave = () => {
+  const handleTriggerCancelLeave = async () => {
+    if (isMutating) return;
     const type = leaveType;
     const amount = targetLeave?.duration || 1;
     if (type === 'office') {
-      if (onCancelLeave) onCancelLeave(targetDateStr);
+      setIsMutating(true);
+      try {
+        if (onCancelLeave) await onCancelLeave(targetDateStr);
+      } finally {
+        setIsMutating(false);
+      }
       return;
     }
     if (type === 'wfh') {
       const curBalance = remainingWfh;
-      const targetBalance = Math.min(maxWfh, remainingWfh + 1);
+      const targetBalance = Math.min(effectiveMaxWfh, remainingWfh + 1);
       setTickerData({
         initialValue: curBalance,
         targetValue: targetBalance,
-        totalQuota: maxWfh,
+        totalQuota: effectiveMaxWfh,
         leaveType: 'wfh',
         leaveLabel: leaveNames?.wfh || 'Work From Home',
         leaveColor: leaveColors?.wfh || 'cyan',
@@ -134,14 +143,15 @@ export const ExistingLeaveDetailContent = ({
     });
   };
 
-  const handleTriggerConvertToOffice = () => {
+  const handleTriggerConvertToOffice = async () => {
+    if (isMutating) return;
     if (isWfh) {
       const curBalance = remainingWfh;
-      const targetBalance = Math.min(maxWfh, remainingWfh + 1);
+      const targetBalance = Math.min(effectiveMaxWfh, remainingWfh + 1);
       setTickerData({
         initialValue: curBalance,
         targetValue: targetBalance,
-        totalQuota: maxWfh,
+        totalQuota: effectiveMaxWfh,
         leaveType: 'wfh',
         leaveLabel: leaveNames?.wfh || 'Work From Home',
         leaveColor: leaveColors?.wfh || 'cyan',
@@ -151,17 +161,24 @@ export const ExistingLeaveDetailContent = ({
       });
       return;
     }
-    if (onConvertToOffice) onConvertToOffice(targetDateStr);
+    setIsMutating(true);
+    try {
+      if (onConvertToOffice) await onConvertToOffice(targetDateStr);
+    } finally {
+      setIsMutating(false);
+    }
   };
 
-  const handleTriggerConvertToWfh = () => {
+  const handleTriggerConvertToWfh = async () => {
+    if (isMutating) return;
     if (isOffice) {
+      if (remainingWfh <= 0) return;
       const curBalance = remainingWfh;
       const targetBalance = Math.max(0, remainingWfh - 1);
       setTickerData({
         initialValue: curBalance,
         targetValue: targetBalance,
-        totalQuota: maxWfh,
+        totalQuota: effectiveMaxWfh,
         leaveType: 'wfh',
         leaveLabel: leaveNames?.wfh || 'Work From Home',
         leaveColor: leaveColors?.wfh || 'cyan',
@@ -171,7 +188,12 @@ export const ExistingLeaveDetailContent = ({
       });
       return;
     }
-    if (onConvertToWfh) onConvertToWfh(targetDateStr);
+    setIsMutating(true);
+    try {
+      if (onConvertToWfh) await onConvertToWfh(targetDateStr);
+    } finally {
+      setIsMutating(false);
+    }
   };
 
   const handleTriggerCancelPlan = () => {
@@ -319,9 +341,15 @@ export const ExistingLeaveDetailContent = ({
               leaveColor={tickerData.leaveColor}
               deductedCount={tickerData.deductedCount}
               actionType={tickerData.actionType}
-              onComplete={() => {
-                tickerData.onDone();
-                setTickerData(null);
+              onComplete={async () => {
+                if (isMutating) return;
+                setIsMutating(true);
+                try {
+                  if (tickerData.onDone) await tickerData.onDone();
+                } finally {
+                  setIsMutating(false);
+                  setTickerData(null);
+                }
               }}
               autoDismissMs={1600}
             />
@@ -409,10 +437,15 @@ export const ExistingLeaveDetailContent = ({
                     </button>
                   ) : (
                     <button
+                      disabled={remainingWfh <= 0 || isMutating}
                       onClick={handleTriggerConvertToWfh}
-                      className="w-full py-2.5 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer font-mono active:scale-98"
+                      className={`w-full py-2.5 border font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 font-mono ${
+                        remainingWfh <= 0 || isMutating
+                          ? 'bg-muted/50 border-border text-muted-foreground/50 cursor-not-allowed'
+                          : 'bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/30 text-cyan-600 dark:text-cyan-400 cursor-pointer active:scale-98'
+                      }`}
                     >
-                      <Home size={15} /> Switch to Work From Home
+                      <Home size={15} /> {remainingWfh <= 0 ? `WFH Quota Exhausted (${effectiveMaxWfh}/${effectiveMaxWfh})` : 'Switch to Work From Home'}
                     </button>
                   )}
 
@@ -470,6 +503,7 @@ const ExistingLeaveModal = ({
   leaves, 
   leaveColors = { pl: 'blue', el: 'orange', rh: 'green', wfh: 'cyan' },
   leaveNames = { pl: 'Planned Leave', el: 'Emergency Leave', rh: 'Restricted Leave', wfh: 'Work From Home' },
+  leaveConfigs = [],
   bookedDates = [],
   maxWfh = 10,
   calendarStyle = 'classic' 
@@ -506,6 +540,7 @@ const ExistingLeaveModal = ({
             leaves={leaves}
             leaveColors={leaveColors}
             leaveNames={leaveNames}
+            leaveConfigs={leaveConfigs}
             bookedDates={bookedDates}
             maxWfh={maxWfh}
             calendarStyle={calendarStyle} 

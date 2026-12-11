@@ -42,7 +42,7 @@ const monthBodyVariants = {
   })
 };
 
-const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, loadLeaves, previewDates, setPreviewDates, hoveredSuggestion, viewMode, setViewMode, focusedMonth, setFocusedMonth, setIsSelecting, selectionStart, setSelectionStart, onMobileConfirm, leavePlans = [], todayDate, selectedYear, setSelectedYear, availableYears = [2026, 2027], currentCalendarYear = new Date().getFullYear(), calendarStyle = 'classic', focusedCellHeight = 56, theme = 'system', viewingLeave: propViewingLeave, setViewingLeave: propSetViewingLeave, onAdvanceTutorial, leaveColors = { pl: 'blue', el: 'orange', rh: 'green', wfh: 'cyan' }, leaveNames = { pl: 'Planned Leave', el: 'Emergency Leave', rh: 'Restricted Leave', wfh: 'Work From Home' }, leaveConfigs = [], onClearAiPreview }) => {
+const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, loadLeaves, previewDates, setPreviewDates, hoveredSuggestion, viewMode, setViewMode, focusedMonth, setFocusedMonth, setIsSelecting, selectionStart, setSelectionStart, onMobileConfirm, leavePlans = [], todayDate, selectedYear, setSelectedYear, availableYears = [2026, 2027], currentCalendarYear = new Date().getFullYear(), calendarStyle = 'classic', focusedCellHeight = 56, theme = 'system', viewingLeave: propViewingLeave, setViewingLeave: propSetViewingLeave, onAdvanceTutorial, leaveColors = { pl: 'blue', el: 'orange', rh: 'green', wfh: 'cyan' }, leaveNames = { pl: 'Planned Leave', el: 'Emergency Leave', rh: 'Restricted Leave', wfh: 'Work From Home' }, leaveConfigs = [], onClearAiPreview, onDeletePlan, currentUser, maxWfh = 10 }) => {
   const year = selectedYear || currentCalendarYear || 2026;
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const dayNames = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -222,12 +222,12 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
   const handleModalApply = async (datesArray, type, note, planName, durationPerDay = 1) => {
     let planId = null;
     if (datesArray.length > 1) {
-      const plan = await createLeavePlan(planName || 'Untitled Plan', datesArray[0], datesArray[datesArray.length - 1]);
+      const plan = await createLeavePlan(planName || 'Untitled Plan', datesArray[0], datesArray[datesArray.length - 1], currentUser?.id);
       planId = plan?.id || null;
     }
     for (const dateStr of datesArray) {
       if (!isHoliday(dateStr) && !isWeekend(dateStr)) {
-        await addLeave(dateStr, type, note, planId, durationPerDay);
+        await addLeave(dateStr, type, note, planId, durationPerDay, currentUser?.id);
       }
     }
     await loadLeaves();
@@ -237,10 +237,10 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
   const handleCancelLeave = async (dateStrOrArray) => {
     if (Array.isArray(dateStrOrArray)) {
       for (const dateStr of dateStrOrArray) {
-        if (bookedDates.some(b => b.date === dateStr)) await removeLeave(dateStr);
+        if (bookedDates.some(b => b.date === dateStr)) await removeLeave(dateStr, currentUser?.id);
       }
     } else {
-      await removeLeave(dateStrOrArray);
+      await removeLeave(dateStrOrArray, currentUser?.id);
     }
     await loadLeaves();
     setViewingLeave(null);
@@ -255,21 +255,21 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
   };
 
   const handleConvertToOffice = async (dateStr) => {
-    await removeLeave(dateStr);
-    await addLeave(dateStr, 'office');
+    await addLeave(dateStr, 'office', 'In-Office', null, 1, currentUser?.id);
+    try { localStorage.setItem(`attendance_logged_${dateStr}`, 'office'); } catch (e) {}
     await loadLeaves();
     setViewingLeave(null);
   };
 
   const handleConvertToWfh = async (dateStr) => {
-    await removeLeave(dateStr);
-    await addLeave(dateStr, 'wfh');
+    await addLeave(dateStr, 'wfh', 'Work From Home', null, 1, currentUser?.id);
+    try { localStorage.setItem(`attendance_logged_${dateStr}`, 'wfh'); } catch (e) {}
     await loadLeaves();
     setViewingLeave(null);
   };
 
   const handleConvertToLeave = async (dateStr) => {
-    await removeLeave(dateStr);
+    await removeLeave(dateStr, currentUser?.id);
     await loadLeaves();
     setViewingLeave(null);
     _setSelectionStart(dateStr);
@@ -781,7 +781,7 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
             leaveConfigs={leaveConfigs}
             leaveNames={leaveNames}
             bookedDates={bookedDates}
-            maxWfh={10}
+            maxWfh={leaves?.wfh?.total ?? maxWfh}
             calendarStyle={calendarStyle}
           />
         )}

@@ -13,6 +13,7 @@ export default function MobileLeaveDetailSheet({
   leaves,
   leaveColors,
   leaveNames,
+  leaveConfigs = [],
   bookedDates,
   maxWfh = 10,
   calendarStyle = 'default'
@@ -42,6 +43,7 @@ export default function MobileLeaveDetailSheet({
         leaves={leaves}
         leaveColors={leaveColors}
         leaveNames={leaveNames}
+        leaveConfigs={leaveConfigs}
         bookedDates={bookedDates}
         maxWfh={maxWfh}
         calendarStyle={calendarStyle}

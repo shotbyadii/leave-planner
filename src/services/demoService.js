@@ -220,6 +220,11 @@ export const deleteDemoPlan = async (planId) => {
   const plans = await fetchDemoPlans();
   const filtered = plans.filter(p => p.id !== planId);
   sessionStorage.setItem(STORAGE_KEYS.PLANS, JSON.stringify(filtered));
+
+  // Mirror Postgres ON DELETE CASCADE for leaves belonging to this plan
+  const leaves = await fetchDemoLeaves();
+  const filteredLeaves = leaves.filter(l => l.plan_id !== planId);
+  sessionStorage.setItem(STORAGE_KEYS.LEAVES, JSON.stringify(filteredLeaves));
 };
 
 // ─── INDIVIDUAL LEAVES (DEMO) ───────────────────────────────

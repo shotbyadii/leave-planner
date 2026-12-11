@@ -2021,6 +2021,37 @@ const SettingsModal = ({
                     </label>
                   </div>
 
+                  {/* Legal & Compliance Links */}
+                  <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-2.5">
+                    <span className="text-xs font-black uppercase tracking-wider text-foreground block">Legal &amp; Compliance</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href="/privacy.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-card border border-border hover:bg-muted rounded-xl text-xs font-bold text-foreground transition-colors flex items-center gap-1.5"
+                      >
+                        Privacy Policy <ExternalLink size={11} className="text-muted-foreground" />
+                      </a>
+                      <a
+                        href="/terms.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-card border border-border hover:bg-muted rounded-xl text-xs font-bold text-foreground transition-colors flex items-center gap-1.5"
+                      >
+                        Terms of Service <ExternalLink size={11} className="text-muted-foreground" />
+                      </a>
+                      <a
+                        href="/cookies.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 bg-card border border-border hover:bg-muted rounded-xl text-xs font-bold text-foreground transition-colors flex items-center gap-1.5"
+                      >
+                        Cookies &amp; Storage <ExternalLink size={11} className="text-muted-foreground" />
+                      </a>
+                    </div>
+                  </div>
+
                 </motion.div>
               )}
             </AnimatePresence>

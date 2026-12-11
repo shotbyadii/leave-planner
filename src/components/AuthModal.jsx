@@ -547,14 +547,18 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess, onEnterDemo, onExitDemo, cu
             </>
           )}
 
-              {/* Privacy Policy & Terms of Service Links */}
-              <div className="flex items-center justify-center gap-3 pt-2 text-[10px] text-muted-foreground font-medium">
+              {/* Privacy Policy, Terms of Service & Cookies Links */}
+              <div className="flex items-center justify-center flex-wrap gap-2.5 pt-2 text-[10px] text-muted-foreground font-medium">
                 <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
                   Privacy Policy
                 </a>
                 <span>&bull;</span>
                 <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
                   Terms of Service
+                </a>
+                <span>&bull;</span>
+                <a href="/cookies.html" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
+                  Cookies &amp; Storage
                 </a>
               </div>
 

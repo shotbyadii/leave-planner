@@ -1353,6 +1353,37 @@ export default function MobileSettingsSheet({
                   />
                 </label>
               </div>
+
+              {/* Legal & Compliance Links */}
+              <div className="bg-muted/30 border border-border/60 rounded-2xl p-3.5 flex flex-col gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-foreground block">Legal &amp; Compliance</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <a
+                    href="/privacy.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 bg-card border border-border hover:bg-muted rounded-xl text-[11px] font-bold text-foreground transition-colors flex items-center gap-1"
+                  >
+                    Privacy <ExternalLink size={10} className="text-muted-foreground" />
+                  </a>
+                  <a
+                    href="/terms.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 bg-card border border-border hover:bg-muted rounded-xl text-[11px] font-bold text-foreground transition-colors flex items-center gap-1"
+                  >
+                    Terms <ExternalLink size={10} className="text-muted-foreground" />
+                  </a>
+                  <a
+                    href="/cookies.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1.5 bg-card border border-border hover:bg-muted rounded-xl text-[11px] font-bold text-foreground transition-colors flex items-center gap-1"
+                  >
+                    Cookies <ExternalLink size={10} className="text-muted-foreground" />
+                  </a>
+                </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

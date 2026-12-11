@@ -452,7 +452,11 @@ export function useLeaveManagement({
   };
 
   const handleDeleteLeave = async (dateStr) => {
-    await removeLeave(dateStr, currentUser?.id);
+    const res = await removeLeave(dateStr, currentUser?.id);
+    if (res && res.success === false) {
+      await loadLeaves();
+      return;
+    }
     const newDates = bookedDates.filter(d => d.date !== dateStr);
     setBookedDates(newDates);
     updateLeaveCounts(newDates);

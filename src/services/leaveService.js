@@ -150,7 +150,11 @@ export const deleteLeavePlan = async (planId, userId = null) => {
   if (targetUserId) query = query.eq('user_id', targetUserId);
 
   const { error } = await query;
-  if (error) console.error('Supabase delete leave_plan error:', error);
+  if (error) {
+    console.error('Supabase delete leave_plan error:', error);
+    return { success: false, error };
+  }
+  return { success: true, error: null };
 };
 
 // ─── Individual Leaves ─────────────────────────────────────
@@ -198,23 +202,48 @@ export const addLeave = async (dateStr, type = 'pl', note = '', planId = null, d
     const { data: { session } } = await supabase.auth.getSession();
     targetUserId = session?.user?.id || null;
   }
-  const payload = { date: dateStr, leave_type: type, status: 'planned', duration };
-  if (note) payload.note = note;
-  if (planId) payload.plan_id = planId;
+  const payload = {
+    date: dateStr,
+    leave_type: type,
+    status: 'planned',
+    duration,
+    note: note || null,
+    plan_id: planId || null
+  };
   if (targetUserId) payload.user_id = targetUserId;
 
-  const onConflictConstraint = targetUserId ? 'user_id,date' : 'date';
-  const { error } = await supabase.from('leaves').upsert([payload], { onConflict: onConflictConstraint });
+  if (!targetUserId) {
+    // Without user_id, leaves table has no unique constraint on (date) alone;
+    // remove any existing unowned row for this date first, then insert.
+    await supabase.from('leaves').delete().eq('date', dateStr).is('user_id', null);
+    const { error } = await supabase.from('leaves').insert([payload]);
+    if (error) {
+      console.error('Supabase insert error:', error);
+      return { success: false, error };
+    }
+    return { success: true, error: null };
+  }
+
+  const { error } = await supabase.from('leaves').upsert([payload], { onConflict: 'user_id,date' });
   if (error) {
     console.error('Supabase insert error:', error);
+    return { success: false, error };
   }
+  return { success: true, error: null };
 };
 
 export const removeLeave = async (dateStr, userId = null) => {
+  try {
+    if (typeof window !== 'undefined' && dateStr) {
+      localStorage.removeItem(`attendance_logged_${dateStr}`);
+    }
+  } catch (e) {}
+
   if (isDemoModeActive()) {
-    return await removeDemoLeave(dateStr);
+    await removeDemoLeave(dateStr);
+    return { success: true, error: null, deletedCount: 1 };
   }
-  if (!isConfigured) return;
+  if (!isConfigured) return { success: false, error: new Error('Supabase not configured'), deletedCount: 0 };
   let targetUserId = userId;
   if (!targetUserId) {
     const { data: { session } } = await supabase.auth.getSession();
@@ -227,8 +256,12 @@ export const removeLeave = async (dateStr, userId = null) => {
     query = query.is('user_id', null);
   }
 
-  const { error } = await query;
-  if (error) console.error('Supabase delete error:', error);
+  const { data, error } = await query.select('id');
+  if (error) {
+    console.error('Supabase delete error:', error);
+    return { success: false, error, deletedCount: 0 };
+  }
+  return { success: true, error: null, deletedCount: data?.length ?? 0 };
 };
 
 export const resetAllLeaves = async (userId = null) => {
@@ -248,7 +281,9 @@ export const resetAllLeaves = async (userId = null) => {
 
     const { error: leaveError } = await supabase.from('leaves').delete().eq('user_id', targetUserId);
     if (leaveError) console.error('Supabase reset user leaves error:', leaveError);
+    return { success: !planError && !leaveError, error: planError || leaveError || null };
   } else {
     console.warn('Supabase reset aborted: No authenticated user_id provided.');
+    return { success: false, error: new Error('No authenticated user_id provided') };
   }
 };

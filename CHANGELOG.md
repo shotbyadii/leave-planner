@@ -2,6 +2,30 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.3] - 2026-12-11
+### Added
+- **Compliance & Legal Pages**:
+  - Created [`public/cookies.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/cookies.html) (**Cookies & Local Storage Notice**) and added `/cookies` rewrite in [`vercel.json`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/vercel.json).
+  - Updated [`public/privacy.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/privacy.html) and [`public/terms.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/terms.html) with Multi-Provider BYOK AI, Web Push, IndexedDB, and GDPR/CCPA/DPDP disclosures.
+  - Added accessible **Privacy Policy**, **Terms of Service**, and **Cookies & Storage** links across Desktop ([`SettingsModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SettingsModal.jsx)), Mobile ([`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx), [`MobileMenuSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileMenuSheet.jsx)), [`AuthModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AuthModal.jsx), and [`SplashScreen.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SplashScreen.jsx).
+
+### Changed
+- **Security Hardening & Attack-Vector Mitigations**:
+  - Untracked `.env` from git, added `.env` to [`.gitignore`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/.gitignore), and patched `ws` via `npm audit fix` (0 production vulnerabilities).
+  - Hardened [`supabase/functions/send-push/index.ts`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/supabase/functions/send-push/index.ts): removed hardcoded `DEFAULT_VAPID_PRIVATE_KEY` fallback, added JWT verification for `log_attendance` and `test` (eliminating PostgREST `.or(...)` filter injection and IDOR), and gated cron/broadcast actions behind `service_role` or `CRON_SECRET`.
+  - Added security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) in [`vercel.json`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/vercel.json).
+  - Moved Gemini API keys from `?key=` URL query parameters to the `x-goog-api-key` HTTP header in [`aiAssistantService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/aiAssistantService.js) and [`holidayExtractionService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/holidayExtractionService.js), and added `validateCustomBaseUrl` SSRF/protocol validation.
+  - Gated URL-triggered actions behind authenticated/demo sessions with strict parameter validation and unknown-path normalization in [`App.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/App.jsx).
+  - Hardened JSON backup import validation and prototype-pollution protection in [`dataMigration.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/utils/dataMigration.js), and expanded `deleteUserAccount` in [`authService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/authService.js) to also purge `company_holidays` and `push_subscriptions`.
+
+### Fixed
+- **Attendance Deletion, WFH ↔ Office Conversion & DB Operations**:
+  - Passed `currentUser?.id` and `onDeletePlan` from [`App.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/App.jsx) into [`Calendar.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/Calendar.jsx), and updated [`leaveService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/leaveService.js) (`addLeave`, `removeLeave`, `deleteLeavePlan`, `resetAllLeaves`) to return `{ success, error }`, clear `attendance_logged_<date>` on deletion, and handle null-user upserts cleanly.
+  - Fixed WFH ↔ Office conversion quota enforcement, dynamic `maxWfh` propagation, `leaveConfigs` forwarding, double-click guards, and async `AppleBalanceTicker` `onComplete` ordering in [`ExistingLeaveModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/ExistingLeaveModal.jsx), [`MobileLeaveDetailSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileLeaveDetailSheet.jsx), [`MobileFloatingDock.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileFloatingDock.jsx), and [`useLeaveManagement.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useLeaveManagement.js).
+  - Added cascade deletion of plan-linked leaves in [`demoService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/demoService.js) (`deleteDemoPlan`).
+
+---
+
 ## [v0.9.2] - 2026-12-09
 ### Added
 - **Multi-Provider AI & Live Model Discovery**:

@@ -233,78 +233,91 @@
         <span class="badge">LEGAL COMPLIANCE</span>
       </div>
       <h1>Privacy Policy</h1>
-      <p class="last-updated">Effective Date: October 6, 2026</p>
+      <p class="last-updated">Effective Date: December 11, 2026</p>
     </div>
 
     <div class="content">
       <div class="intro-box">
-        <strong>Leave Vault</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the Application&rdquo;) is an employee leave scheduling and attendance vault designed to help individuals and teams plan, calculate, and visualize paid time off (PL, EL, RH, WFH). We are committed to transparency, data ownership, and protecting your personal information.
+        <strong>Leave Vault</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the Application&rdquo;) is an employee leave scheduling and attendance vault designed to help individuals and teams plan, calculate, and visualize paid time off, special leave benefits, and daily attendance (Work From Home and In-Office). We are committed to transparency, data ownership, and protecting your personal information.
       </div>
 
       <h2><span class="num">1.</span> Information We Collect</h2>
       <p>We collect only the data necessary to provide and synchronize your leave schedule:</p>
       <ul>
-        <li><strong>Account & Profile Information:</strong> When you register via email or sign in with Google OAuth, we receive your name, email address, and profile photo/avatar URL. You may also optionally supply your workspace company name.</li>
-        <li><strong>Leave & Attendance Records:</strong> Dates booked, category types (Planned Leave, Emergency Leave, Extra Leave, Work From Home), notes, leave durations (full-day or half-day), and custom quota balances.</li>
+        <li><strong>Account &amp; Profile Information:</strong> When you register via email or sign in with Google OAuth, we receive your name, email address, and profile photo/avatar URL. You may also optionally supply your workspace company name or custom avatar.</li>
+        <li><strong>Leave &amp; Attendance Records:</strong> Dates booked, category types (Planned Leave, Emergency Leave, Extra Leave, Work From Home, In-Office, Special Benefits, and Unpaid Leave / LOP), notes, leave durations (full-day or half-day), and custom quota configurations.</li>
         <li><strong>Company Public Holidays:</strong> Custom or auto-imported calendar public holiday listings configured within your vault.</li>
-        <li><strong>Technical & Session Data:</strong> Local browser storage preferences (e.g. active color themes, calendar display toggle, offline state caches).</li>
+        <li><strong>Web Push Subscriptions (Optional):</strong> If you opt in to daily attendance reminders, we store your browser&rsquo;s push endpoint and public encryption keys (<code>p256dh</code> and <code>auth</code>) in Supabase to deliver background notifications.</li>
+        <li><strong>Technical &amp; Browser Storage Data:</strong> Local browser preferences (theme, calendar style, check-in hour), offline notification queue records in IndexedDB, and optional client-side AI API keys stored exclusively on your device.</li>
       </ul>
 
       <h2><span class="num">2.</span> How We Use Your Information</h2>
       <p>Your data is used strictly to power your application experience:</p>
       <ul>
-        <li>Computing remaining annual quotas and leave utilization ratios in real-time.</li>
+        <li>Computing remaining annual, monthly, and special quotas and leave utilization ratios in real-time.</li>
         <li>Visualizing calendar days, grouping multi-day vacations, and highlighting potential long weekends.</li>
+        <li>Delivering opt-in daily check-in reminders and leave alerts via Web Push.</li>
         <li>Securing multi-user isolation so that your records are solely visible to your authenticated account.</li>
         <li>We <strong>do not sell, rent, monetize, or trade</strong> your personal or employment information to third-party data brokers or advertisers.</li>
       </ul>
 
       <div class="highlight-card">
-        <h3>Google User Data Policy & Limited Use Disclosure</h3>
+        <h3>Google User Data Policy &amp; Limited Use Disclosure</h3>
         <p>
-          Leave Planner accesses Google user information solely via Google OAuth for account authentication. We request only basic identity scopes (name, email address, avatar). We do not request access to Google Drive, Gmail, contacts, or calendar contents. Our use of Google user data adheres strictly to the <strong>Google API Services User Data Policy</strong>, including the Limited Use requirements.
+          Leave Vault accesses Google user information solely via Google OAuth for account authentication. We request only basic identity scopes (name, email address, avatar). We do not request access to Google Drive, Gmail, contacts, or calendar contents. Our use of Google user data adheres strictly to the <strong>Google API Services User Data Policy</strong>, including the Limited Use requirements.
         </p>
       </div>
 
-      <h2><span class="num">3.</span> Data Storage & Infrastructure Security</h2>
+      <h2><span class="num">3.</span> Data Storage &amp; Infrastructure Security</h2>
       <p>
-        Leave Planner leverages enterprise-grade cloud database infrastructure provided by <strong>Supabase</strong> (PostgreSQL).
+        Leave Vault leverages cloud database infrastructure provided by <strong>Supabase</strong> (PostgreSQL).
       </p>
       <ul>
-        <li><strong>Row Level Security (RLS):</strong> Database records are isolated with strict Row Level Security policies enforcing that each user can only read and mutate their own rows.</li>
-        <li><strong>Encryption in Transit:</strong> All communication between your client device and the backend APIs is encrypted using modern TLS (HTTPS).</li>
-        <li><strong>Local Demo Sandbox:</strong> In interactive demo or guest mode, mock data is stored entirely in temporary session memory and vanishes when the tab is closed.</li>
+        <li><strong>Row Level Security (RLS):</strong> Database records are isolated with strict Row Level Security policies enforcing that each authenticated user can only read and mutate their own rows.</li>
+        <li><strong>Encryption in Transit:</strong> All communication between your client device and backend APIs is encrypted using modern TLS (HTTPS).</li>
+        <li><strong>Local Demo Sandbox:</strong> In interactive demo or guest mode, mock data is stored entirely in temporary <code>sessionStorage</code> and vanishes when the browser session ends.</li>
       </ul>
 
-      <h2><span class="num">4.</span> Calendar & Document Parsing (AI Features)</h2>
+      <h2><span class="num">4.</span> AI Assistant &amp; Document Parsing (Bring Your Own Key)</h2>
       <p>
-        If you utilize the optional calendar assistant or import holiday schedules via PDF or images, document processing occurs ephemerally to parse dates and holiday names. We do not use your confidential company documents or schedule data to train public machine learning models.
+        Leave Vault supports optional AI-powered leave optimization and holiday PDF/image parsing using a <strong>Bring Your Own Key (BYOK)</strong> architecture across supported providers (Google Gemini, OpenAI, Anthropic, or custom/local OpenAI-compatible endpoints):
       </p>
-
-      <h2><span class="num">5.</span> Data Portability & Account Deletion Rights</h2>
-      <p>You have full sovereignty over your information:</p>
       <ul>
-        <li><strong>JSON & CSV Export:</strong> You can export complete backups of all your leave logs, holiday lists, and quota parameters directly from the <em>Data & Backups</em> settings panel at any time.</li>
-        <li><strong>Permanent Account Deletion:</strong> You can permanently wipe your profile, leave bookings, and account record from our database at any time by selecting <em>Delete Account & Data</em> in your Account Settings.</li>
+        <li><strong>Client-Side Key Storage:</strong> Your AI API key is stored locally in your browser&rsquo;s <code>localStorage</code> and is never transmitted to or stored in Leave Vault&rsquo;s Supabase database.</li>
+        <li><strong>Direct Provider Requests:</strong> When you invoke AI features, prompts and relevant schedule context are sent directly from your browser to your selected AI provider, subject to that provider&rsquo;s privacy policy. We do not use your documents or schedule data to train models.</li>
+      </ul>
+
+      <h2><span class="num">5.</span> Your Privacy Rights &amp; Data Sovereignty (GDPR / CCPA / DPDP)</h2>
+      <p>You have full sovereignty over your information, including the rights to access, rectify, export, restrict, and erase your personal data:</p>
+      <ul>
+        <li><strong>JSON &amp; CSV Export:</strong> You can export complete backups of all your leave logs, plans, holiday lists, and quota parameters from the <em>Data &amp; Backups</em> settings panel at any time.</li>
+        <li><strong>Withdraw Consent:</strong> You may disable Web Push notifications, clear your local AI API key, or remove company workspace metadata at any time in Settings.</li>
+        <li><strong>Permanent Account Deletion:</strong> You can permanently delete your profile, leave bookings, plans, custom holidays, and push subscriptions by selecting <em>Delete Account &amp; Data</em> in your Account Settings.</li>
       </ul>
 
       <h2><span class="num">6.</span> Third-Party Service Providers</h2>
       <p>We work with trusted infrastructure providers to deliver the application:</p>
       <ul>
         <li><strong>Google OAuth:</strong> For secure federated authentication.</li>
-        <li><strong>Supabase:</strong> For user authentication, cloud database, and secure storage.</li>
+        <li><strong>Supabase:</strong> For user authentication, PostgreSQL database, and Web Push edge dispatch.</li>
         <li><strong>Vercel:</strong> For cloud hosting and global edge content delivery.</li>
+        <li><strong>User-Selected AI Providers (Optional):</strong> Only contacted if you configure an API key and invoke AI features.</li>
       </ul>
 
-      <h2><span class="num">7.</span> Contact & Inquiries</h2>
+      <h2><span class="num">7.</span> Cookies &amp; Local Browser Storage</h2>
       <p>
-        If you have questions regarding this Privacy Policy or wish to request data assistance, please reach out to our project team via the official repository or workspace administrator.
+        Leave Vault does <strong>not</strong> use advertising, analytics, or cross-site tracking cookies. Essential browser storage (<code>localStorage</code>, <code>sessionStorage</code>, and IndexedDB) is used strictly for authentication sessions, UI preferences, and offline reliability. See our <a href="/cookies.html" style="color: var(--accent-cyan); font-weight: 700;">Cookie &amp; Storage Notice</a> for full details.
+      </p>
+
+      <h2><span class="num">8.</span> Contact &amp; Inquiries</h2>
+      <p>
+        If you have questions regarding this Privacy Policy or wish to exercise your data rights, please reach out via the official repository or contact your workspace administrator.
       </p>
     </div>
 
     <div class="footer">
       <div style="font-size: 12px; color: var(--text-sub);">
-        &copy; 2026 Leave Planner. All rights reserved. &bull; <a href="/terms">Terms of Service</a>
+        &copy; 2026 Leave Vault. All rights reserved. &bull; <a href="/terms.html">Terms of Service</a> &bull; <a href="/cookies.html">Cookies &amp; Storage</a>
       </div>
       <a href="/" class="nav-btn">Return to App &rarr;</a>
     </div>

@@ -329,15 +329,24 @@ export default function MobileMenuSheet({
       </div>
 
       {/* Pinned Action Footer */}
-      <div className="px-4 pt-2.5 pb-3.5 border-t border-border bg-card/95 backdrop-blur-md flex gap-2.5 flex-shrink-0">
-        <ThemeSelector theme={theme} setTheme={setTheme} direction="up" variant="full" />
-        <button 
-          data-capability="sign-out" 
-          onClick={onSignOut} 
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 rounded-2xl text-xs font-bold hover:bg-red-500/20 active:scale-98 transition-all cursor-pointer"
-        >
-          <LogOut size={15}/> <span>Sign Out</span>
-        </button>
+      <div className="px-4 pt-2.5 pb-3 border-t border-border bg-card/95 backdrop-blur-md flex flex-col gap-2 flex-shrink-0">
+        <div className="flex gap-2.5">
+          <ThemeSelector theme={theme} setTheme={setTheme} direction="up" variant="full" />
+          <button 
+            data-capability="sign-out" 
+            onClick={onSignOut} 
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 rounded-2xl text-xs font-bold hover:bg-red-500/20 active:scale-98 transition-all cursor-pointer"
+          >
+            <LogOut size={15}/> <span>Sign Out</span>
+          </button>
+        </div>
+        <div className="flex items-center justify-center gap-2.5 text-[10px] text-muted-foreground font-medium">
+          <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Privacy</a>
+          <span>&bull;</span>
+          <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Terms</a>
+          <span>&bull;</span>
+          <a href="/cookies.html" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Cookies</a>
+        </div>
       </div>
     </motion.div>
   );

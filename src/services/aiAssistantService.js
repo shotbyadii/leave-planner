@@ -291,6 +291,26 @@ export const setStoredAiProvider = (provider) => {
   }
 };
 
+export const validateCustomBaseUrl = (rawUrl) => {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return 'https://openrouter.ai/api/v1';
+  try {
+    const parsed = new URL(trimmed);
+    const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    if (parsed.protocol === 'https:') {
+      // Block link-local / cloud metadata IPs
+      if (parsed.hostname.startsWith('169.254.')) {
+        throw new Error('Blocked metadata IP');
+      }
+      return trimmed.replace(/\/+$/, '');
+    }
+    if (parsed.protocol === 'http:' && isLocalHost) {
+      return trimmed.replace(/\/+$/, '');
+    }
+  } catch (_) {}
+  throw new Error('Invalid custom AI endpoint URL. Only HTTPS URLs or http://localhost are allowed.');
+};
+
 export const getStoredCustomBaseUrl = () => {
   if (typeof window === 'undefined') return 'https://openrouter.ai/api/v1';
   return localStorage.getItem('ai_custom_base_url') || 'https://openrouter.ai/api/v1';
@@ -298,7 +318,13 @@ export const getStoredCustomBaseUrl = () => {
 
 export const setStoredCustomBaseUrl = (url) => {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('ai_custom_base_url', (url || '').trim());
+  const trimmed = (url || '').trim();
+  if (!trimmed) {
+    localStorage.setItem('ai_custom_base_url', '');
+    return;
+  }
+  const validated = validateCustomBaseUrl(trimmed);
+  localStorage.setItem('ai_custom_base_url', validated);
 };
 
 export const getCachedProviderModels = (provider) => {
@@ -408,7 +434,8 @@ export const fetchAvailableModels = async ({ provider = 'gemini', apiKey = '', b
 
     if (provider === 'gemini') {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(trimmedKey)}&pageSize=100`
+        'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100',
+        { headers: { 'x-goog-api-key': trimmedKey } }
       );
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -541,7 +568,7 @@ export const fetchAvailableModels = async ({ provider = 'gemini', apiKey = '', b
         tier: 'API Live',
       }));
     } else if (provider === 'opensource') {
-      const effectiveBase = (baseUrl || getStoredCustomBaseUrl() || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+      const effectiveBase = validateCustomBaseUrl(baseUrl || getStoredCustomBaseUrl() || 'https://openrouter.ai/api/v1');
       const headers = {};
       if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
       const res = await fetch(`${effectiveBase}/models`, { headers });
@@ -651,10 +678,13 @@ export const testAiConnection = async ({ provider = 'gemini', apiKey = '', model
     try {
       if (provider === 'gemini') {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${encodeURIComponent(trimmedKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': trimmedKey,
+            },
             signal: controller.signal,
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
@@ -700,7 +730,7 @@ export const testAiConnection = async ({ provider = 'gemini', apiKey = '', model
             ? 'https://api.openai.com/v1'
             : provider === 'deepseek'
               ? 'https://api.deepseek.com'
-              : (baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+              : validateCustomBaseUrl(baseUrl || 'https://openrouter.ai/api/v1');
         const headers = { 'Content-Type': 'application/json' };
         if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
         const res = await fetch(`${endpointBase}/chat/completions`, {
@@ -921,10 +951,13 @@ export const queryGeminiAssistant = async ({
       let responseText = '';
 
       if (provider === 'gemini') {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
         const response = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify({
             contents: formattedContents,
             systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -982,7 +1015,7 @@ export const queryGeminiAssistant = async ({
             ? 'https://api.openai.com/v1'
             : provider === 'deepseek'
               ? 'https://api.deepseek.com'
-              : (baseUrl || 'https://openrouter.ai/api/v1').replace(/\/+$/, '');
+              : validateCustomBaseUrl(baseUrl || 'https://openrouter.ai/api/v1');
 
         const headers = { 'Content-Type': 'application/json' };
         if (apiKey) headers.Authorization = `Bearer ${apiKey}`;

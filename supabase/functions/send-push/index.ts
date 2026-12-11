@@ -9,7 +9,6 @@ const corsHeaders = {
 };
 
 const DEFAULT_VAPID_PUBLIC_KEY = "BEjRlDDLNS_FxYWjYgT7nJGet-yvNYOc7V5-gB7qfRShZE0hfX22iHZOBhkSLk5cOELRRu7STSZgSMdHlbajDmA";
-const DEFAULT_VAPID_PRIVATE_KEY = "CvnYFaTpHugswlHzwCNWFuMnCCbPZmmUpbBrPyzoLPU";
 const DEFAULT_VAPID_SUBJECT = "mailto:support@leavevault.app";
 
 Deno.serve(async (req: Request) => {
@@ -19,8 +18,15 @@ Deno.serve(async (req: Request) => {
 
   try {
     const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY") || DEFAULT_VAPID_PUBLIC_KEY;
-    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") || DEFAULT_VAPID_PRIVATE_KEY;
+    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
     const vapidSubject = Deno.env.get("VAPID_SUBJECT") || DEFAULT_VAPID_SUBJECT;
+
+    if (!vapidPrivateKey) {
+      return new Response(
+        JSON.stringify({ error: "Server push configuration missing (VAPID_PRIVATE_KEY)" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 
@@ -38,18 +44,39 @@ Deno.serve(async (req: Request) => {
     }
 
     const action = body.action || "test";
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+    const isServiceRole = Boolean(supabaseServiceKey && bearerToken === supabaseServiceKey);
+    const cronSecret = Deno.env.get("CRON_SECRET") || "";
+    const hasValidCronSecret = Boolean(cronSecret && req.headers.get("x-cron-secret") === cronSecret);
+
+    const resolveAuthenticatedUserId = async (): Promise<string | null> => {
+      if (!bearerToken || isServiceRole) return null;
+      const { data: { user } } = await supabase.auth.getUser(bearerToken);
+      return user?.id || null;
+    };
 
     if (action === "log_attendance") {
+      const verifiedUserId = await resolveAuthenticatedUserId();
       const targetUserId = body.userId;
-      const leaveType = body.leaveType || body.statusType || "office";
-      const note = body.note || (leaveType === "wfh" ? "Work From Home" : "In-Office");
-      const dates: string[] = Array.isArray(body.dates) && body.dates.length > 0
+      if (!verifiedUserId || !targetUserId || verifiedUserId !== targetUserId) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized: valid user JWT required" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const rawType = String(body.leaveType || body.statusType || "office").trim();
+      const leaveType = /^[a-z0-9_-]{1,32}$/i.test(rawType) ? rawType.toLowerCase() : "office";
+      const note = String(body.note || (leaveType === "wfh" ? "Work From Home" : "In-Office")).slice(0, 200);
+      const rawDates: string[] = Array.isArray(body.dates) && body.dates.length > 0
         ? body.dates
         : (body.date ? [body.date] : []);
+      const dates = rawDates.filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d));
 
-      if (!targetUserId || dates.length === 0) {
+      if (dates.length === 0) {
         return new Response(
-          JSON.stringify({ error: "Missing required fields: userId and date(s)" }),
+          JSON.stringify({ error: "Missing or invalid date(s); expected YYYY-MM-DD" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -87,15 +114,18 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "test") {
-      const targetUserId = body.userId;
-      let query = supabase.from("push_subscriptions").select("*");
-      if (targetUserId) {
-        query = query.or(`user_id.eq.${targetUserId},user_id.is.null`);
-      } else {
-        query = query.order("created_at", { ascending: false }).limit(5);
+      const verifiedUserId = await resolveAuthenticatedUserId();
+      if (!verifiedUserId) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized: valid user JWT required" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
 
-      const { data: subscriptions, error: subError } = await query;
+      const { data: subscriptions, error: subError } = await supabase
+        .from("push_subscriptions")
+        .select("*")
+        .eq("user_id", verifiedUserId);
       if (subError) throw subError;
 
       if (!subscriptions || subscriptions.length === 0) {
@@ -145,6 +175,12 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "send_attendance" || action === "cron_attendance" || action === "send_reminder" || action === "hourly_check") {
+      if (!isServiceRole && !hasValidCronSecret) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: cron or service-role authorization required" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       const now = new Date();
       const forceAll = body.force === true || action === "send_attendance" || action === "send_reminder";
       const forceReminder = action === "send_reminder" || Boolean(body.isReminder);

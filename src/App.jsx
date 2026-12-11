@@ -469,14 +469,29 @@ export default function App() {
     };
   }, [currentUser, loadLeaves, handleWfhStatusSelect, handleBatchWfhStatusSelect, getTodayStr, setWfhTargetDate, setPendingNotifAction, setWfhModalOpen, setAttendanceCatchupMode]);
 
-  // URL search params action handler
+  // URL path normalization & authenticated search params action handler
   useEffect(() => {
     try {
+      const allowedPaths = new Set(['/', '/demo', '/privacy', '/privacy.html', '/terms', '/terms.html', '/cookies', '/cookies.html']);
+      const currentPath = window.location.pathname.toLowerCase();
+      if (!allowedPaths.has(currentPath)) {
+        window.history.replaceState(null, '', '/');
+      }
+
+      // Gate URL-triggered app actions behind an authenticated or demo session
+      if (!currentUser && !isDemoMode) return;
+
       const searchParams = new URLSearchParams(window.location.search);
       const action = searchParams.get('action');
-      const targetDate = searchParams.get('date');
-      const statusParam = searchParams.get('status');
+      const rawDate = searchParams.get('date');
+      const targetDate = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
+      const rawStatus = searchParams.get('status');
+      const allowedStatuses = new Set(['wfh', 'office', 'leave', 'all_office']);
+      const statusParam = rawStatus && allowedStatuses.has(rawStatus) ? rawStatus : null;
       const datesParam = searchParams.get('dates');
+      const validDates = datesParam
+        ? datesParam.split(',').map((d) => d.trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        : undefined;
 
       if (action === 'leave') {
         const d = targetDate || getTodayStr();
@@ -495,7 +510,7 @@ export default function App() {
           setPendingNotifAction({
             statusType: statusParam,
             date: d,
-            dates: datesParam ? datesParam.split(',').filter(Boolean) : undefined
+            dates: validDates && validDates.length > 0 ? validDates : undefined
           });
         }
         setActiveTab('calendar');
@@ -513,7 +528,7 @@ export default function App() {
     } catch (e) {
       console.warn('Error checking URL search parameters:', e);
     }
-  }, [getTodayStr, setPreviewDates, setSelectionStart, setMobileConfirmOpen, setWfhModalOpen, setWfhTargetDate, setAttendanceCatchupMode]);
+  }, [currentUser, isDemoMode, getTodayStr, setPreviewDates, setSelectionStart, setMobileConfirmOpen, setWfhModalOpen, setWfhTargetDate, setAttendanceCatchupMode]);
 
   // PWA Standalone Detection
   useEffect(() => {
@@ -767,6 +782,9 @@ export default function App() {
                     leaveNames={leaveNames}
                     leaveConfigs={leaveConfigs}
                     onClearAiPreview={handleClearAiPreview}
+                    onDeletePlan={handleDeletePlan}
+                    currentUser={currentUser}
+                    maxWfh={parseInt(localStorage.getItem('quota_wfh') || '10', 10)}
                   />
                   <div className="md:hidden bg-card border border-border rounded-2xl shadow-apple-sm overflow-hidden flex-shrink-0">
                     <OptimizerPanel 
@@ -895,7 +913,8 @@ export default function App() {
           await loadLeaves();
         }}
         onAddLeave={async (date, type) => {
-          await addLeave(date, type, type.toUpperCase(), null, 1, currentUser?.id);
+          const defaultNote = type === 'office' ? 'In-Office' : (type === 'wfh' ? 'Work From Home' : type.toUpperCase());
+          await addLeave(date, type, defaultNote, null, 1, currentUser?.id);
           await loadLeaves();
         }}
         onRefreshData={async () => {

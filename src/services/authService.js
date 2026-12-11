@@ -175,7 +175,7 @@ export const deleteUserAccount = async (userId) => {
     return { error: null };
   }
 
-  // Delete user's profile and data from DB
+  // Delete user's profile and all associated data from DB
   const { error: profileError } = await supabase.from('profiles').delete().eq('id', userId);
   if (profileError) console.error('Error deleting profile:', profileError);
 
@@ -184,6 +184,12 @@ export const deleteUserAccount = async (userId) => {
 
   const { error: plansError } = await supabase.from('leave_plans').delete().eq('user_id', userId);
   if (plansError) console.error('Error deleting user plans:', plansError);
+
+  const { error: holidaysError } = await supabase.from('company_holidays').delete().eq('user_id', userId);
+  if (holidaysError) console.error('Error deleting user holidays:', holidaysError);
+
+  const { error: pushError } = await supabase.from('push_subscriptions').delete().eq('user_id', userId);
+  if (pushError) console.error('Error deleting push subscriptions:', pushError);
 
   await signOutUser();
   localStorage.clear();

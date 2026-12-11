@@ -59,6 +59,11 @@ export const exportUserDataToJson = async (leavesQuota = { pl: 15, el: 10, rh: 1
  */
 export const importUserDataFromJson = async (jsonFile, userId = null) => {
   return new Promise((resolve) => {
+    if (!jsonFile || jsonFile.size > 5 * 1024 * 1024) {
+      resolve({ success: false, error: 'Backup file exceeds the 5 MB safety limit.' });
+      return;
+    }
+
     const reader = new FileReader();
 
     reader.onload = async (e) => {
@@ -66,9 +71,36 @@ export const importUserDataFromJson = async (jsonFile, userId = null) => {
         const content = e.target.result;
         const backupData = JSON.parse(content);
 
-        if (!backupData || !Array.isArray(backupData.leaves)) {
+        if (!backupData || typeof backupData !== 'object' || !Array.isArray(backupData.leaves)) {
           throw new Error('Invalid backup file format: missing "leaves" array.');
         }
+
+        const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+        const typePattern = /^[a-z0-9_-]{1,32}$/i;
+
+        // Validate and sanitize records BEFORE wiping existing data
+        const sanitizedPlans = Array.isArray(backupData.plans)
+          ? backupData.plans
+              .filter(p => p && typeof p === 'object' && datePattern.test(String(p.startDate || '')) && datePattern.test(String(p.endDate || '')))
+              .slice(0, 500)
+              .map(p => ({
+                id: typeof p.id === 'string' && p.id !== '__proto__' && p.id !== 'constructor' ? p.id : null,
+                name: String(p.name || 'Untitled Plan').slice(0, 120),
+                startDate: String(p.startDate),
+                endDate: String(p.endDate)
+              }))
+          : [];
+
+        const sanitizedLeaves = backupData.leaves
+          .filter(l => l && typeof l === 'object' && datePattern.test(String(l.date || '')) && typePattern.test(String(l.type || '')))
+          .slice(0, 5000)
+          .map(l => ({
+            date: String(l.date),
+            type: String(l.type).toLowerCase(),
+            note: String(l.note || '').slice(0, 300),
+            plan_id: typeof l.plan_id === 'string' && l.plan_id !== '__proto__' && l.plan_id !== 'constructor' ? l.plan_id : null,
+            duration: Number(l.duration) === 0.5 ? 0.5 : 1
+          }));
 
         // Clean slate: Delete existing leave plans and leaves for this user profile to prevent duplicates
         await resetAllLeaves(userId);
@@ -76,23 +108,20 @@ export const importUserDataFromJson = async (jsonFile, userId = null) => {
         let importedLeavesCount = 0;
         let importedPlansCount = 0;
 
-        // Import plans first if available (scoped to userId)
-        const planIdMap = {};
-        if (Array.isArray(backupData.plans)) {
-          for (const plan of backupData.plans) {
-            const created = await createLeavePlan(plan.name, plan.startDate, plan.endDate, userId);
-            if (created && created.id) {
-              planIdMap[plan.id] = created.id;
-              importedPlansCount++;
-            }
+        // Import plans first if available (scoped to userId) using null-prototype map
+        const planIdMap = Object.create(null);
+        for (const plan of sanitizedPlans) {
+          const created = await createLeavePlan(plan.name, plan.startDate, plan.endDate, userId);
+          if (created && created.id) {
+            if (plan.id) planIdMap[plan.id] = created.id;
+            importedPlansCount++;
           }
         }
 
         // Import leaves (including WFH and Office records, scoped to userId)
-        for (const leaveItem of backupData.leaves) {
-          if (!leaveItem.date || !leaveItem.type) continue;
+        for (const leaveItem of sanitizedLeaves) {
           const mappedPlanId = leaveItem.plan_id ? (planIdMap[leaveItem.plan_id] || null) : null;
-          await addLeave(leaveItem.date, leaveItem.type, leaveItem.note || '', mappedPlanId, leaveItem.duration || 1, userId);
+          await addLeave(leaveItem.date, leaveItem.type, leaveItem.note, mappedPlanId, leaveItem.duration, userId);
           importedLeavesCount++;
         }
 

@@ -184,13 +184,13 @@ export default function MobileFloatingDock({
                   setViewingLeave(null);
                 }}
                 onConvertToOffice={async (date) => {
-                  if (onRemoveLeave) await onRemoveLeave(date);
                   if (onAddLeave) await onAddLeave(date, 'office');
+                  try { localStorage.setItem(`attendance_logged_${date}`, 'office'); } catch (e) {}
                   setViewingLeave(null);
                 }}
                 onConvertToWfh={async (date) => {
-                  if (onRemoveLeave) await onRemoveLeave(date);
                   if (onAddLeave) await onAddLeave(date, 'wfh');
+                  try { localStorage.setItem(`attendance_logged_${date}`, 'wfh'); } catch (e) {}
                   setViewingLeave(null);
                 }}
                 onConvertToLeave={async (date) => {
@@ -203,9 +203,10 @@ export default function MobileFloatingDock({
                 leaves={leaves}
                 leaveColors={leaveColors}
                 leaveNames={leaveNames}
+                leaveConfigs={leaveConfigs}
                 bookedDates={bookedDates}
-              yearBookedDatesCount={yearBookedDatesCount}
-                maxWfh={10}
+                yearBookedDatesCount={yearBookedDatesCount}
+                maxWfh={leaves?.wfh?.total ?? (Array.isArray(leaveConfigs) ? leaveConfigs.find(c => c.id === 'wfh')?.quota : undefined) ?? 10}
                 calendarStyle={calendarStyle}
               />
             )}
