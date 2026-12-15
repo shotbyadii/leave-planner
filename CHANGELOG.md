@@ -2,6 +2,33 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.6] - 2026-12-15
+### Added
+- **Slate Custom Dropdowns & 3-Item Time Scroller**:
+  - Added [`SlateSelect.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SlateSelect.jsx) (portaled to `document.body` at `z-[999]` with a `wheel={true}` 3-item snap ticker-scroller for `Check-in Prompt Time`), replacing native browser `<select>` menus across [`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx).
+- **Progressive Scroll Blur Indicators**:
+  - Added [`ScrollFadeContainer.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/ScrollFadeContainer.jsx) with dynamic `ResizeObserver`/`MutationObserver` top & bottom progressive `backdrop-blur` + gradient fades across all scrollable modals and [`HolidayManager.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/HolidayManager.jsx).
+- **Seamless Chat Progress-Bar Button & Auto-Collapsed History**:
+  - Added [`InlineActionProgressButton.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/InlineActionProgressButton.jsx) for color-coded horizontal fill transitions (`1550ms`) between Confirm and Logged states in [`AiAssistantModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AiAssistantModal.jsx) and [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx).
+  - Defaulted prior session conversations to a 1-line collapsed summary on chat reopen with smooth expand and bottom `Collapse ^` control.
+- **Expanded E2E Regression Suite (26/26)**:
+  - Added Tests `11`–`13` in [`tests/e2e-audit.spec.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/tests/e2e-audit.spec.js) covering Settings Save Isolation, Chat Action Progress & Calendar Sync, and Booking Modal Ticker Auto-Dismissal.
+
+### Changed
+- **Settings Architecture, Parity & Legal Pages**:
+  - Integrated Web Push Alerts into the renamed **Data & Alerts** tab and renamed `Calendar AI` to **AI Integration** across Desktop ([`SettingsModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SettingsModal.jsx)) and Mobile ([`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx)); styled mobile `CSV Report` emerald green and reduced purple button overload in [`HolidayManager.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/HolidayManager.jsx).
+  - Locked consistent sheet heights across [`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx) (`72dvh`), [`MobileMenuSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileMenuSheet.jsx) (`80dvh`), and [`MobileLeaveBookingSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileLeaveBookingSheet.jsx) (`82dvh`), plus sibling opacity dimming when editing items in Annual, Remote/WFH, Special Benefits, and Public Holidays.
+  - Unified WFH balance display in [`MobileBottomNav.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileBottomNav.jsx) to show remaining days (`WFH X/Y left`).
+  - Redesigned [`public/privacy.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/privacy.html), [`public/terms.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/terms.html), and [`public/cookies.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/cookies.html) with shared [`public/legal.css`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/legal.css) matching the Slate Design System.
+  - Replaced save toast banners with inline green checkmark CTA animations and added directional `tabSlideVariants` + `yearDirection` transitions in [`Calendar.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/Calendar.jsx), [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx), [`HolidayManager.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/HolidayManager.jsx), and [`LeaveTracker.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/LeaveTracker.jsx).
+
+### Fixed
+- **Save CTA AI Key Verification & Chat Calendar Sync**:
+  - Fixed `SettingsModal` and `MobileSettingsSheet` running AI key verification (`Testing Key...`) when saving unrelated tabs (`keyChanged` check).
+  - Fixed chat `log_wfh` range expansion and optimistic `bookedDates` sync in [`useLeaveManagement.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useLeaveManagement.js), hardened [`AppleBalanceTicker.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AppleBalanceTicker.jsx) and [`useMobileBooking.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useMobileBooking.js) against modal stalls, portaled [`ThemeSelector.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/ThemeSelector.jsx) above headers/snow, and tuned [`WinterSnowfallOverlay.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/WinterSnowfallOverlay.jsx) + [`MobileFloatingDock.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileFloatingDock.jsx) layering, corner feathering, and top/bottom accumulation balance.
+
+---
+
 ## [v0.9.5] - 2026-12-15
 ### Changed
 - **AI Chat UI Synced to Slate Design System**:

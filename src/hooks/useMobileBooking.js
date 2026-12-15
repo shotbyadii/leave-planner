@@ -294,6 +294,13 @@ export function useMobileBooking({
   const handleMobileTickerComplete = useCallback(async () => {
     if (!mobileTickerData) return;
     const { dates, note, planName, durationPerDay, leaveType } = mobileTickerData;
+    setPreviewDates([]);
+    setSelectionStart(null);
+    setMobileConfirmOpen(false);
+    setMobileNote('');
+    setMobileLeaveType('pl');
+    setMobileTickerData(null);
+
     try {
       let planId = null;
       if (dates.length > 1) {
@@ -308,13 +315,6 @@ export function useMobileBooking({
       if (loadLeaves) await loadLeaves(currentUser);
     } catch (err) {
       console.error('[useMobileBooking] Failed to complete mobile booking:', err);
-    } finally {
-      setPreviewDates([]);
-      setSelectionStart(null);
-      setMobileConfirmOpen(false);
-      setMobileNote('');
-      setMobileLeaveType('pl');
-      setMobileTickerData(null);
     }
   }, [mobileTickerData, currentUser, loadLeaves, setPreviewDates]);
 

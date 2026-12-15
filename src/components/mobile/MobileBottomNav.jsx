@@ -24,9 +24,12 @@ export default function MobileBottomNav({
   const pctRH = total > 0 ? (usedRH / total) * 100 : 0;
 
   const curMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-  const wfhUsedThisMonth = bookedDates.filter(b => b.type === 'wfh' && typeof b.date === 'string' && b.date.startsWith(curMonthKey)).length;
+  const wfhUsedThisMonth = bookedDates
+    .filter(b => b.type === 'wfh' && typeof b.date === 'string' && b.date.startsWith(curMonthKey))
+    .reduce((sum, b) => sum + (b.duration || 1), 0);
   const maxWfh = parseInt(localStorage.getItem('quota_wfh') || '10', 10);
-  const pctWFH = Math.min(100, (wfhUsedThisMonth / maxWfh) * 100);
+  const wfhLeft = Math.max(0, maxWfh - wfhUsedThisMonth);
+  const pctWFH = maxWfh > 0 ? Math.min(100, (wfhLeft / maxWfh) * 100) : 0;
 
   return (
     <motion.div 
@@ -57,7 +60,7 @@ export default function MobileBottomNav({
             <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground"><span className="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block"/>EL</span>
             <span className="flex items-center gap-1 text-[9px] font-bold text-muted-foreground"><span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"/>RH</span>
             <span className="flex items-center gap-1 text-[9px] font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block"/>WFH {wfhUsedThisMonth}/{maxWfh}
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block"/>WFH {wfhLeft}/{maxWfh} left
             </span>
           </div>
         </div>

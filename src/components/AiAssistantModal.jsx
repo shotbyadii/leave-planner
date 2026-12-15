@@ -4,7 +4,7 @@ import {
   Sparkles, Send, Mic, MicOff, X, Key, ExternalLink, Calendar, 
   Check, ArrowRight, ShieldCheck, Loader2, Bot, User, CornerDownLeft,
   RotateCcw, Compass, MapPin, CheckCircle2, AlertCircle, Trash2, Zap,
-  Maximize2, Minimize2, ChevronUp, ChevronDown, Palmtree, Home, Clock,
+  Maximize2, Minimize2, ChevronUp, ChevronDown, ChevronRight, Palmtree, Home, Clock,
   CalendarDays, Flame, Building2, Plus, History
 } from 'lucide-react';
 import { 
@@ -19,7 +19,7 @@ import {
 import { getBrandTheme, DEFAULT_BRAND_GRADIENT } from '../utils/brandColorExtractor';
 import { getLeaveColor } from '../utils/colorUtils';
 import { publicHolidays, isWeekend, isHoliday } from '../data/holidays';
-import AppleBalanceTicker from './AppleBalanceTicker';
+import InlineActionProgressButton from './InlineActionProgressButton';
 import AssistantChangesTimeline from './AssistantChangesTimeline';
 import { getAssistantChangesLog, recordAssistantChange, clearAssistantChangesLog } from '../utils/assistantChangesLog';
 
@@ -124,34 +124,23 @@ const AiBridgeStripCard = ({ bridge, onExecute, onPreview, brandTheme, activeTic
       >
         <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
-          <motion.div
+          <InlineActionProgressButton
             key="bridge-ticker"
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-            className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
-          >
-            <AppleBalanceTicker
-              initialValue={activeTicker.initialValue}
-              targetValue={activeTicker.targetValue}
-              totalQuota={activeTicker.totalQuota}
-              leaveType={activeTicker.leaveType}
-              leaveLabel={activeTicker.leaveLabel}
-              leaveColor={activeTicker.leaveColor}
-              deductedCount={activeTicker.deductedCount}
-              actionType={activeTicker.actionType}
-              compact={true}
-              onComplete={async () => {
-                try {
-                  if (activeTicker?.onDone) await activeTicker.onDone();
-                } finally {
-                  if (onDismissTicker) onDismissTicker();
-                }
-              }}
-              autoDismissMs={1300}
-            />
-          </motion.div>
+            initialValue={activeTicker.initialValue}
+            targetValue={activeTicker.targetValue}
+            totalQuota={activeTicker.totalQuota}
+            leaveType={activeTicker.leaveType}
+            leaveLabel={activeTicker.leaveLabel}
+            leaveColor={activeTicker.leaveColor}
+            actionType={activeTicker.actionType}
+            onComplete={async () => {
+              try {
+                if (activeTicker?.onDone) await activeTicker.onDone();
+              } finally {
+                if (onDismissTicker) onDismissTicker();
+              }
+            }}
+          />
         ) : isApplied ? (
           <motion.div
             key="bridge-applied"
@@ -260,34 +249,23 @@ const AiBookingPreviewCard = ({ details, onExecute, onPreview, context, brandThe
       >
         <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
-          <motion.div
+          <InlineActionProgressButton
             key="booking-ticker"
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-            className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
-          >
-            <AppleBalanceTicker
-              initialValue={activeTicker.initialValue}
-              targetValue={activeTicker.targetValue}
-              totalQuota={activeTicker.totalQuota}
-              leaveType={activeTicker.leaveType}
-              leaveLabel={activeTicker.leaveLabel}
-              leaveColor={activeTicker.leaveColor}
-              deductedCount={activeTicker.deductedCount}
-              actionType={activeTicker.actionType}
-              compact={true}
-              onComplete={async () => {
-                try {
-                  if (activeTicker?.onDone) await activeTicker.onDone();
-                } finally {
-                  if (onDismissTicker) onDismissTicker();
-                }
-              }}
-              autoDismissMs={1300}
-            />
-          </motion.div>
+            initialValue={activeTicker.initialValue}
+            targetValue={activeTicker.targetValue}
+            totalQuota={activeTicker.totalQuota}
+            leaveType={activeTicker.leaveType}
+            leaveLabel={activeTicker.leaveLabel}
+            leaveColor={activeTicker.leaveColor}
+            actionType={activeTicker.actionType}
+            onComplete={async () => {
+              try {
+                if (activeTicker?.onDone) await activeTicker.onDone();
+              } finally {
+                if (onDismissTicker) onDismissTicker();
+              }
+            }}
+          />
         ) : isApplied ? (
           <motion.div
             key="booking-applied"
@@ -437,34 +415,23 @@ const AiVacationItineraryCard = ({ details, onExecute, onPreview, brandTheme, ac
       >
         <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
-          <motion.div
+          <InlineActionProgressButton
             key="itinerary-ticker"
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-            className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
-          >
-            <AppleBalanceTicker
-              initialValue={activeTicker.initialValue}
-              targetValue={activeTicker.targetValue}
-              totalQuota={activeTicker.totalQuota}
-              leaveType={activeTicker.leaveType}
-              leaveLabel={activeTicker.leaveLabel}
-              leaveColor={activeTicker.leaveColor}
-              deductedCount={activeTicker.deductedCount}
-              actionType={activeTicker.actionType}
-              compact={true}
-              onComplete={async () => {
-                try {
-                  if (activeTicker?.onDone) await activeTicker.onDone();
-                } finally {
-                  if (onDismissTicker) onDismissTicker();
-                }
-              }}
-              autoDismissMs={1300}
-            />
-          </motion.div>
+            initialValue={activeTicker.initialValue}
+            targetValue={activeTicker.targetValue}
+            totalQuota={activeTicker.totalQuota}
+            leaveType={activeTicker.leaveType}
+            leaveLabel={activeTicker.leaveLabel}
+            leaveColor={activeTicker.leaveColor}
+            actionType={activeTicker.actionType}
+            onComplete={async () => {
+              try {
+                if (activeTicker?.onDone) await activeTicker.onDone();
+              } finally {
+                if (onDismissTicker) onDismissTicker();
+              }
+            }}
+          />
         ) : isApplied ? (
           <motion.div
             key="itinerary-applied"
@@ -545,34 +512,23 @@ const AiWfhAttendanceCard = ({ details, onExecute, brandTheme, context, activeTi
       >
         <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
-          <motion.div
+          <InlineActionProgressButton
             key="wfh-ticker"
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-            className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
-          >
-            <AppleBalanceTicker
-              initialValue={activeTicker.initialValue}
-              targetValue={activeTicker.targetValue}
-              totalQuota={activeTicker.totalQuota}
-              leaveType={activeTicker.leaveType}
-              leaveLabel={activeTicker.leaveLabel}
-              leaveColor={activeTicker.leaveColor}
-              deductedCount={activeTicker.deductedCount}
-              actionType={activeTicker.actionType}
-              compact={true}
-              onComplete={async () => {
-                try {
-                  if (activeTicker?.onDone) await activeTicker.onDone();
-                } finally {
-                  if (onDismissTicker) onDismissTicker();
-                }
-              }}
-              autoDismissMs={1300}
-            />
-          </motion.div>
+            initialValue={activeTicker.initialValue}
+            targetValue={activeTicker.targetValue}
+            totalQuota={activeTicker.totalQuota}
+            leaveType={activeTicker.leaveType}
+            leaveLabel={activeTicker.leaveLabel}
+            leaveColor={activeTicker.leaveColor}
+            actionType={activeTicker.actionType}
+            onComplete={async () => {
+              try {
+                if (activeTicker?.onDone) await activeTicker.onDone();
+              } finally {
+                if (onDismissTicker) onDismissTicker();
+              }
+            }}
+          />
         ) : isApplied ? (
           <motion.div
             key="wfh-applied"
@@ -654,34 +610,23 @@ const AiCancelLeaveCard = ({ details, onExecute, activeTicker, isApplied, onDism
       >
         <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
-          <motion.div
+          <InlineActionProgressButton
             key="cancel-ticker"
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-            className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
-          >
-            <AppleBalanceTicker
-              initialValue={activeTicker.initialValue}
-              targetValue={activeTicker.targetValue}
-              totalQuota={activeTicker.totalQuota}
-              leaveType={activeTicker.leaveType}
-              leaveLabel={activeTicker.leaveLabel}
-              leaveColor={activeTicker.leaveColor}
-              deductedCount={activeTicker.deductedCount}
-              actionType={activeTicker.actionType}
-              compact={true}
-              onComplete={async () => {
-                try {
-                  if (activeTicker?.onDone) await activeTicker.onDone();
-                } finally {
-                  if (onDismissTicker) onDismissTicker();
-                }
-              }}
-              autoDismissMs={1300}
-            />
-          </motion.div>
+            initialValue={activeTicker.initialValue}
+            targetValue={activeTicker.targetValue}
+            totalQuota={activeTicker.totalQuota}
+            leaveType={activeTicker.leaveType}
+            leaveLabel={activeTicker.leaveLabel}
+            leaveColor={activeTicker.leaveColor}
+            actionType={activeTicker.actionType}
+            onComplete={async () => {
+              try {
+                if (activeTicker?.onDone) await activeTicker.onDone();
+              } finally {
+                if (onDismissTicker) onDismissTicker();
+              }
+            }}
+          />
         ) : isApplied ? (
           <motion.div
             key="cancel-applied"
@@ -804,6 +749,8 @@ export const AiAssistantChatContent = ({
 
   const [activeTickerData, setActiveTickerData] = useState({});
   const [showChangesLog, setShowChangesLog] = useState(false);
+  const [showPrevConvos, setShowPrevConvos] = useState(false);
+  const openedWithCountRef = useRef(messages.length > 1 ? messages.length : 0);
   const [changesLog, setChangesLog] = useState(() => getAssistantChangesLog());
   const [inputVal, setInputVal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -839,10 +786,11 @@ export const AiAssistantChatContent = ({
     const freshWelcomeMsg = {
       id: `welcome-${Date.now()}`,
       role: 'assistant',
-      text: "👋 What are we planning? Ask me to find long weekends, plan a vacation, log WFH, or check your remaining leaves.",
-      action: 'none',
-      details: null
+      text: INITIAL_WELCOME_MSG.text,
+      action: 'none'
     };
+    openedWithCountRef.current = 0;
+    setShowPrevConvos(false);
     setMessages([freshWelcomeMsg]);
     setAppliedActions({});
     setActiveTickerData({});
@@ -875,7 +823,7 @@ export const AiAssistantChatContent = ({
           leaveColor: chosenColor,
           deductedCount: amount,
           actionType: 'restore',
-          onDone: async () => {
+          onDone: () => {
             setAppliedActions(prev => ({ ...prev, [msgId]: true }));
             setChangesLog(recordAssistantChange({ action, details }));
             if (onExecuteAction) {
@@ -907,7 +855,7 @@ export const AiAssistantChatContent = ({
           leaveColor: chosenColor,
           deductedCount: amount,
           actionType: type === 'wfh' ? 'wfh' : 'leave',
-          onDone: async () => {
+          onDone: () => {
             setAppliedActions(prev => ({ ...prev, [msgId]: true }));
             setChangesLog(recordAssistantChange({ action, details }));
             if (onExecuteAction) {
@@ -1093,11 +1041,37 @@ export const AiAssistantChatContent = ({
         transition={{ duration: 0.15 }}
         className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 bg-muted/20 scrollbar-thin scrollbar-thumb-muted-foreground/20"
       >
-        {displayedMessages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex gap-2.5 items-end ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
+        {(() => {
+          const prevCount = openedWithCountRef.current;
+          const hasPrevConvos = prevCount > 1 && messages.length >= prevCount;
+          const prevMessages = hasPrevConvos ? messages.slice(1, prevCount) : [];
+          const newMessages = hasPrevConvos ? messages.slice(prevCount) : messages.slice(1);
+          const prevTurnsCount = hasPrevConvos
+            ? Math.max(1, prevMessages.filter(m => m.role === 'user').length)
+            : 0;
+
+          const lastPrevActionMsg = [...prevMessages].reverse().find(m => m.bridge || (m.action && m.action !== 'none'));
+          let prevSummary = `Previous conversation (${prevTurnsCount} ${prevTurnsCount === 1 ? 'turn' : 'turns'})`;
+          if (lastPrevActionMsg) {
+            const d = lastPrevActionMsg.details || lastPrevActionMsg.bridge || {};
+            const datesArr = Array.isArray(d.dates) && d.dates.length > 0 ? d.dates : (d.startDate ? [d.startDate] : []);
+            const rangeLabel = d.startDate && d.endDate && d.endDate !== d.startDate
+              ? `${d.startDate} → ${d.endDate}`
+              : (datesArr[0] || '');
+            const typeStr = (d.leaveType || 'leave').toUpperCase();
+            const cnt = d.leaveDaysCost || datesArr.length || 1;
+            if (lastPrevActionMsg.action === 'log_wfh') prevSummary = `Logged WFH (${rangeLabel || 'today'})`;
+            else if (lastPrevActionMsg.action === 'cancel_leave' || lastPrevActionMsg.action === 'delete_leave') prevSummary = `Cancelled & restored ${cnt}d ${typeStr}${rangeLabel ? ` (${rangeLabel})` : ''}`;
+            else if (lastPrevActionMsg.bridge) prevSummary = `Applied ${lastPrevActionMsg.bridge.holidayName || 'bridge'}${rangeLabel ? ` (${rangeLabel})` : ''}`;
+            else if (lastPrevActionMsg.action === 'stage_plan') prevSummary = `Saved ${d.planName || 'itinerary'}${rangeLabel ? ` (${rangeLabel})` : ''}`;
+            else if (lastPrevActionMsg.action === 'stage_leave') prevSummary = `Booked ${cnt}d ${typeStr}${rangeLabel ? ` (${rangeLabel})` : ''}`;
+          }
+
+          const renderMessageRow = (msg) => (
+            <div
+              key={msg.id}
+              className={`flex gap-2.5 items-end ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
             {msg.role === 'assistant' && (
               <div className="relative flex-shrink-0 mb-0.5">
                 <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${
@@ -1131,69 +1105,70 @@ export const AiAssistantChatContent = ({
                 {msg.text}
               </div>
 
-              {/* 1. Bridge Strip Card */}
-              {msg.bridge && (
-                <AiBridgeStripCard 
-                  bridge={msg.bridge} 
-                  onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
-                  onPreview={onPreviewRange} 
-                  brandTheme={brandTheme}
-                  activeTicker={activeTickerData[msg.id]}
-                  isApplied={appliedActions[msg.id]}
-                  onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
-                />
-              )}
+              {/* Action Cards */}
+                        {/* 1. Bridge Strip Card */}
+                        {msg.bridge && (
+                          <AiBridgeStripCard 
+                            bridge={msg.bridge} 
+                            onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
+                            onPreview={onPreviewRange} 
+                            brandTheme={brandTheme}
+                            activeTicker={activeTickerData[msg.id]}
+                            isApplied={appliedActions[msg.id]}
+                            onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
+                          />
+                        )}
 
-              {/* 2. Vacation Itinerary Card */}
-              {!msg.bridge && msg.action === 'stage_plan' && msg.details && (
-                <AiVacationItineraryCard 
-                  details={msg.details} 
-                  onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
-                  onPreview={onPreviewRange} 
-                  brandTheme={brandTheme}
-                  activeTicker={activeTickerData[msg.id]}
-                  isApplied={appliedActions[msg.id]}
-                  onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
-                />
-              )}
+                        {/* 2. Vacation Itinerary Card */}
+                        {!msg.bridge && msg.action === 'stage_plan' && msg.details && (
+                          <AiVacationItineraryCard 
+                            details={msg.details} 
+                            onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
+                            onPreview={onPreviewRange} 
+                            brandTheme={brandTheme}
+                            activeTicker={activeTickerData[msg.id]}
+                            isApplied={appliedActions[msg.id]}
+                            onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
+                          />
+                        )}
 
-              {/* 3. Leave Booking Card */}
-              {msg.action === 'stage_leave' && msg.details && (
-                <AiBookingPreviewCard 
-                  details={msg.details} 
-                  onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
-                  onPreview={onPreviewRange} 
-                  context={context} 
-                  brandTheme={brandTheme}
-                  activeTicker={activeTickerData[msg.id]}
-                  isApplied={appliedActions[msg.id]}
-                  onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
-                />
-              )}
+                        {/* 3. Leave Booking Card */}
+                        {msg.action === 'stage_leave' && msg.details && (
+                          <AiBookingPreviewCard 
+                            details={msg.details} 
+                            onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
+                            onPreview={onPreviewRange} 
+                            context={context} 
+                            brandTheme={brandTheme}
+                            activeTicker={activeTickerData[msg.id]}
+                            isApplied={appliedActions[msg.id]}
+                            onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
+                          />
+                        )}
 
-              {/* 4. WFH Attendance Card */}
-              {msg.action === 'log_wfh' && msg.details && (
-                <AiWfhAttendanceCard 
-                  details={msg.details} 
-                  onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
-                  brandTheme={brandTheme} 
-                  context={context}
-                  activeTicker={activeTickerData[msg.id]}
-                  isApplied={appliedActions[msg.id]}
-                  onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
-                />
-              )}
+                        {/* 4. WFH Attendance Card */}
+                        {msg.action === 'log_wfh' && msg.details && (
+                          <AiWfhAttendanceCard 
+                            details={msg.details} 
+                            onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)} 
+                            brandTheme={brandTheme} 
+                            context={context}
+                            activeTicker={activeTickerData[msg.id]}
+                            isApplied={appliedActions[msg.id]}
+                            onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
+                          />
+                        )}
 
-              {/* 4B. Cancel / Revert Leave Card */}
-              {(msg.action === 'cancel_leave' || msg.action === 'delete_leave') && msg.details && (
-                <AiCancelLeaveCard
-                  details={msg.details}
-                  onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)}
-                  activeTicker={activeTickerData[msg.id]}
-                  isApplied={appliedActions[msg.id]}
-                  onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
-                />
-              )}
+                        {/* 4B. Cancel / Revert Leave Card */}
+                        {(msg.action === 'cancel_leave' || msg.action === 'delete_leave') && msg.details && (
+                          <AiCancelLeaveCard
+                            details={msg.details}
+                            onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)}
+                            activeTicker={activeTickerData[msg.id]}
+                            isApplied={appliedActions[msg.id]}
+                            onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
+                          />
+                        )}
 
               {/* 5. Quota Balances Card */}
               {msg.balances && (
@@ -1212,7 +1187,59 @@ export const AiAssistantChatContent = ({
               </div>
             )}
           </div>
-        ))}
+          );
+
+          const activeNewMessages = isMobileChatbar && mobileChatbarMode === 'compact' && newMessages.length > 2
+            ? newMessages.slice(-2)
+            : newMessages;
+
+          return (
+            <>
+              {messages[0] && activeNewMessages.length === 0 && renderMessageRow(messages[0])}
+
+              {hasPrevConvos && (
+                <AnimatePresence mode="wait" initial={false}>
+                  {!showPrevConvos ? (
+                    <motion.button
+                      key="prev-convos-collapsed"
+                      type="button"
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+                      onClick={() => setShowPrevConvos(true)}
+                      className="flex items-center gap-1.5 px-1.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none text-left max-w-full"
+                    >
+                      <span className="truncate">{prevSummary}</span>
+                      <ChevronRight size={13} className="flex-shrink-0 opacity-60" />
+                    </motion.button>
+                  ) : (
+                    <motion.div
+                      key="prev-convos-expanded"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+                      className="space-y-3"
+                    >
+                      {prevMessages.map(renderMessageRow)}
+                      <button
+                        type="button"
+                        onClick={() => setShowPrevConvos(false)}
+                        className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                      >
+                        <span>Collapse</span>
+                        <ChevronUp size={12} className="opacity-60" />
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              )}
+
+              {activeNewMessages.map(renderMessageRow)}
+            </>
+          );
+        })()}
 
         {isLoading && (
           <div className="flex gap-2.5 items-end">

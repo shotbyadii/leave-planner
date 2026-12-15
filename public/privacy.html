@@ -3,324 +3,139 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - Leave Vault</title>
+  <title>Privacy Policy — Leave Vault</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <!-- Official Web Fonts: Geist & Geist Mono (Vercel) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@500;600;700;800&display=swap');
-
-    /* Slate Design System - CSS Variables & Base */
-    :root {
-      --bg: #09090b;
-      --card: #121214;
-      --card-muted: #18181b;
-      --border: #27272a;
-      --text: #fafafa;
-      --text-muted: #a1a1aa;
-      --text-sub: #71717a;
-      --primary: #ffffff;
-      --accent-blue: #3b82f6;
-      --accent-cyan: #06b6d4;
-      --accent-emerald: #10b981;
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: 'Geist', 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      line-height: 1.65;
-      padding: 32px 16px;
-      -webkit-font-smoothing: antialiased;
-    }
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      background-color: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      overflow: hidden;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85);
-    }
-    .top-gradient {
-      height: 4px;
-      background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 50%, #10b981 100%);
-      width: 100%;
-    }
-    .header {
-      padding: 40px 36px 28px 36px;
-      border-bottom: 1px solid var(--border);
-      background-color: rgba(24, 24, 27, 0.4);
-    }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-      overflow: hidden;
-    }
-    .brand-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .brand-title {
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #e4e4e7;
-      font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
-    }
-    .badge {
-      font-size: 10px;
-      font-weight: 700;
-      font-family: ui-monospace, 'Geist Mono', SFMono-Regular, monospace;
-      color: var(--accent-cyan);
-      background-color: rgba(6, 182, 212, 0.1);
-      border: 1px solid rgba(6, 182, 212, 0.25);
-      border-radius: 6px;
-      padding: 2px 8px;
-      text-transform: uppercase;
-    }
-    h1 {
-      font-size: 32px;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      margin-bottom: 8px;
-      color: #fff;
-    }
-    .last-updated {
-      font-size: 12px;
-      color: var(--text-sub);
-      font-family: ui-monospace, 'Geist Mono', SFMono-Regular, monospace;
-    }
-    .content {
-      padding: 36px;
-    }
-    .intro-box {
-      background-color: var(--card-muted);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-      margin-bottom: 32px;
-      font-size: 14px;
-      color: #d4d4d8;
-    }
-    h2 {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: #ffffff;
-      margin: 32px 0 12px 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    h2 span.num {
-      color: var(--accent-blue);
-      font-family: ui-monospace, 'Geist Mono', monospace;
-      font-size: 15px;
-    }
-    p {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-      line-height: 1.7;
-    }
-    ul {
-      margin: 10px 0 18px 24px;
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-    li {
-      margin-bottom: 8px;
-      line-height: 1.6;
-    }
-    li strong {
-      color: #f4f4f5;
-    }
-    .highlight-card {
-      background-color: rgba(59, 130, 246, 0.06);
-      border: 1px solid rgba(59, 130, 246, 0.2);
-      border-radius: 16px;
-      padding: 18px;
-      margin: 20px 0;
-    }
-    .highlight-card h3 {
-      font-size: 13px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #60a5fa;
-      font-family: ui-monospace, 'Geist Mono', monospace;
-      margin-bottom: 8px;
-    }
-    .highlight-card p {
-      font-size: 13px;
-      color: #bfdbfe;
-      margin: 0;
-    }
-    .footer {
-      padding: 28px 36px;
-      border-top: 1px solid var(--border);
-      background-color: #0d0d0f;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: gap;
-      gap: 16px;
-    }
-    .footer a {
-      color: var(--accent-cyan);
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .footer a:hover {
-      text-decoration: underline;
-    }
-    .nav-btn {
-      display: inline-block;
-      padding: 8px 18px;
-      background-color: #ffffff;
-      color: #09090b !important;
-      text-decoration: none !important;
-      font-weight: 800;
-      font-size: 12px;
-      border-radius: 12px;
-      transition: all 0.15s ease;
-    }
-    .nav-btn:hover {
-      background-color: #e4e4e7;
-    }
-    @media (max-width: 640px) {
-      .header, .content, .footer {
-        padding: 24px 20px;
-      }
-      h1 { font-size: 26px; }
-    }
-  </style>
+  <link rel="stylesheet" href="/legal.css" />
 </head>
 <body>
-  <div class="container">
-    <div class="top-gradient"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-link">
+        <span class="brand-icon"><img src="/logo.png" alt="Leave Vault" /></span>
+        <span class="brand-title">Leave Vault</span>
+      </a>
+      <a href="/" class="back-btn">&larr; Back to App</a>
+    </div>
+  </header>
 
-    <div class="header">
-      <div class="brand-row">
-        <div class="brand-icon">
-          <img src="/logo.png" alt="Leave Vault" />
+  <main class="page-shell">
+    <div class="doc-header">
+      <nav class="doc-tabs" aria-label="Legal documents">
+        <a href="/privacy.html" class="doc-tab active">Privacy</a>
+        <a href="/terms.html" class="doc-tab">Terms</a>
+        <a href="/cookies.html" class="doc-tab">Cookies</a>
+      </nav>
+      <div class="doc-title-row">
+        <h1>Privacy Policy</h1>
+        <span class="last-updated">Effective Dec 11, 2026</span>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <strong>Leave Vault</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the Application&rdquo;) is an employee leave scheduling and attendance vault designed to help individuals and teams plan, calculate, and visualize paid time off, special leave benefits, and daily attendance (Work From Home and In-Office). We are committed to transparency, data ownership, and protecting your personal information.
+    </div>
+
+    <div class="sections">
+      <section class="section">
+        <h2><span class="num">01</span> Information We Collect</h2>
+        <p>We collect only the data necessary to provide and synchronize your leave schedule:</p>
+        <ul>
+          <li><strong>Account &amp; Profile Information:</strong> When you register via email or sign in with Google OAuth, we receive your name, email address, and profile photo/avatar URL. You may also optionally supply your workspace company name or custom avatar.</li>
+          <li><strong>Leave &amp; Attendance Records:</strong> Dates booked, category types (Planned Leave, Emergency Leave, Extra Leave, Work From Home, In-Office, Special Benefits, and Unpaid Leave / LOP), notes, leave durations (full-day or half-day), and custom quota configurations.</li>
+          <li><strong>Company Public Holidays:</strong> Custom or auto-imported calendar public holiday listings configured within your vault.</li>
+          <li><strong>Web Push Subscriptions (Optional):</strong> If you opt in to daily attendance reminders, we store your browser&rsquo;s push endpoint and public encryption keys (<code>p256dh</code> and <code>auth</code>) in Supabase to deliver background notifications.</li>
+          <li><strong>Technical &amp; Browser Storage Data:</strong> Local browser preferences (theme, calendar style, check-in hour), offline notification queue records in IndexedDB, and optional client-side AI API keys stored exclusively on your device.</li>
+        </ul>
+      </section>
+
+      <section class="section">
+        <h2><span class="num">02</span> How We Use Your Information</h2>
+        <p>Your data is used strictly to power your application experience:</p>
+        <ul>
+          <li>Computing remaining annual, monthly, and special quotas and leave utilization ratios in real-time.</li>
+          <li>Visualizing calendar days, grouping multi-day vacations, and highlighting potential long weekends.</li>
+          <li>Delivering opt-in daily check-in reminders and leave alerts via Web Push.</li>
+          <li>Securing multi-user isolation so that your records are solely visible to your authenticated account.</li>
+          <li>We <strong>do not sell, rent, monetize, or trade</strong> your personal or employment information to third-party data brokers or advertisers.</li>
+        </ul>
+
+        <div class="notice-card">
+          <h3>Google User Data Policy &amp; Limited Use Disclosure</h3>
+          <p>
+            Leave Vault accesses Google user information solely via Google OAuth for account authentication. We request only basic identity scopes (name, email address, avatar). We do not request access to Google Drive, Gmail, contacts, or calendar contents. Our use of Google user data adheres strictly to the <strong>Google API Services User Data Policy</strong>, including the Limited Use requirements.
+          </p>
         </div>
-        <span class="brand-title">LEAVE VAULT</span>
-        <span class="badge">LEGAL COMPLIANCE</span>
-      </div>
-      <h1>Privacy Policy</h1>
-      <p class="last-updated">Effective Date: December 11, 2026</p>
-    </div>
+      </section>
 
-    <div class="content">
-      <div class="intro-box">
-        <strong>Leave Vault</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;the Application&rdquo;) is an employee leave scheduling and attendance vault designed to help individuals and teams plan, calculate, and visualize paid time off, special leave benefits, and daily attendance (Work From Home and In-Office). We are committed to transparency, data ownership, and protecting your personal information.
-      </div>
-
-      <h2><span class="num">1.</span> Information We Collect</h2>
-      <p>We collect only the data necessary to provide and synchronize your leave schedule:</p>
-      <ul>
-        <li><strong>Account &amp; Profile Information:</strong> When you register via email or sign in with Google OAuth, we receive your name, email address, and profile photo/avatar URL. You may also optionally supply your workspace company name or custom avatar.</li>
-        <li><strong>Leave &amp; Attendance Records:</strong> Dates booked, category types (Planned Leave, Emergency Leave, Extra Leave, Work From Home, In-Office, Special Benefits, and Unpaid Leave / LOP), notes, leave durations (full-day or half-day), and custom quota configurations.</li>
-        <li><strong>Company Public Holidays:</strong> Custom or auto-imported calendar public holiday listings configured within your vault.</li>
-        <li><strong>Web Push Subscriptions (Optional):</strong> If you opt in to daily attendance reminders, we store your browser&rsquo;s push endpoint and public encryption keys (<code>p256dh</code> and <code>auth</code>) in Supabase to deliver background notifications.</li>
-        <li><strong>Technical &amp; Browser Storage Data:</strong> Local browser preferences (theme, calendar style, check-in hour), offline notification queue records in IndexedDB, and optional client-side AI API keys stored exclusively on your device.</li>
-      </ul>
-
-      <h2><span class="num">2.</span> How We Use Your Information</h2>
-      <p>Your data is used strictly to power your application experience:</p>
-      <ul>
-        <li>Computing remaining annual, monthly, and special quotas and leave utilization ratios in real-time.</li>
-        <li>Visualizing calendar days, grouping multi-day vacations, and highlighting potential long weekends.</li>
-        <li>Delivering opt-in daily check-in reminders and leave alerts via Web Push.</li>
-        <li>Securing multi-user isolation so that your records are solely visible to your authenticated account.</li>
-        <li>We <strong>do not sell, rent, monetize, or trade</strong> your personal or employment information to third-party data brokers or advertisers.</li>
-      </ul>
-
-      <div class="highlight-card">
-        <h3>Google User Data Policy &amp; Limited Use Disclosure</h3>
+      <section class="section">
+        <h2><span class="num">03</span> Data Storage &amp; Infrastructure Security</h2>
         <p>
-          Leave Vault accesses Google user information solely via Google OAuth for account authentication. We request only basic identity scopes (name, email address, avatar). We do not request access to Google Drive, Gmail, contacts, or calendar contents. Our use of Google user data adheres strictly to the <strong>Google API Services User Data Policy</strong>, including the Limited Use requirements.
+          Leave Vault leverages cloud database infrastructure provided by <strong>Supabase</strong> (PostgreSQL).
         </p>
-      </div>
+        <ul>
+          <li><strong>Row Level Security (RLS):</strong> Database records are isolated with strict Row Level Security policies enforcing that each authenticated user can only read and mutate their own rows.</li>
+          <li><strong>Encryption in Transit:</strong> All communication between your client device and backend APIs is encrypted using modern TLS (HTTPS).</li>
+          <li><strong>Local Demo Sandbox:</strong> In interactive demo or guest mode, mock data is stored entirely in temporary <code>sessionStorage</code> and vanishes when the browser session ends.</li>
+        </ul>
+      </section>
 
-      <h2><span class="num">3.</span> Data Storage &amp; Infrastructure Security</h2>
-      <p>
-        Leave Vault leverages cloud database infrastructure provided by <strong>Supabase</strong> (PostgreSQL).
-      </p>
-      <ul>
-        <li><strong>Row Level Security (RLS):</strong> Database records are isolated with strict Row Level Security policies enforcing that each authenticated user can only read and mutate their own rows.</li>
-        <li><strong>Encryption in Transit:</strong> All communication between your client device and backend APIs is encrypted using modern TLS (HTTPS).</li>
-        <li><strong>Local Demo Sandbox:</strong> In interactive demo or guest mode, mock data is stored entirely in temporary <code>sessionStorage</code> and vanishes when the browser session ends.</li>
-      </ul>
+      <section class="section">
+        <h2><span class="num">04</span> AI Assistant &amp; Document Parsing (Bring Your Own Key)</h2>
+        <p>
+          Leave Vault supports optional AI-powered leave optimization and holiday PDF/image parsing using a <strong>Bring Your Own Key (BYOK)</strong> architecture across supported providers (Google Gemini, OpenAI, Anthropic, or custom/local OpenAI-compatible endpoints):
+        </p>
+        <ul>
+          <li><strong>Client-Side Key Storage:</strong> Your AI API key is stored locally in your browser&rsquo;s <code>localStorage</code> and is never transmitted to or stored in Leave Vault&rsquo;s Supabase database.</li>
+          <li><strong>Direct Provider Requests:</strong> When you invoke AI features, prompts and relevant schedule context are sent directly from your browser to your selected AI provider, subject to that provider&rsquo;s privacy policy. We do not use your documents or schedule data to train models.</li>
+        </ul>
+      </section>
 
-      <h2><span class="num">4.</span> AI Assistant &amp; Document Parsing (Bring Your Own Key)</h2>
-      <p>
-        Leave Vault supports optional AI-powered leave optimization and holiday PDF/image parsing using a <strong>Bring Your Own Key (BYOK)</strong> architecture across supported providers (Google Gemini, OpenAI, Anthropic, or custom/local OpenAI-compatible endpoints):
-      </p>
-      <ul>
-        <li><strong>Client-Side Key Storage:</strong> Your AI API key is stored locally in your browser&rsquo;s <code>localStorage</code> and is never transmitted to or stored in Leave Vault&rsquo;s Supabase database.</li>
-        <li><strong>Direct Provider Requests:</strong> When you invoke AI features, prompts and relevant schedule context are sent directly from your browser to your selected AI provider, subject to that provider&rsquo;s privacy policy. We do not use your documents or schedule data to train models.</li>
-      </ul>
+      <section class="section">
+        <h2><span class="num">05</span> Your Privacy Rights &amp; Data Sovereignty (GDPR / CCPA / DPDP)</h2>
+        <p>You have full sovereignty over your information, including the rights to access, rectify, export, restrict, and erase your personal data:</p>
+        <ul>
+          <li><strong>JSON &amp; CSV Export:</strong> You can export complete backups of all your leave logs, plans, holiday lists, and quota parameters from the <em>Data &amp; Alerts</em> settings panel at any time.</li>
+          <li><strong>Withdraw Consent:</strong> You may disable Web Push notifications, clear your local AI API key, or remove company workspace metadata at any time in Settings.</li>
+          <li><strong>Permanent Account Deletion:</strong> You can permanently delete your profile, leave bookings, plans, custom holidays, and push subscriptions by selecting <em>Delete Account &amp; Data</em> in your Account Settings.</li>
+        </ul>
+      </section>
 
-      <h2><span class="num">5.</span> Your Privacy Rights &amp; Data Sovereignty (GDPR / CCPA / DPDP)</h2>
-      <p>You have full sovereignty over your information, including the rights to access, rectify, export, restrict, and erase your personal data:</p>
-      <ul>
-        <li><strong>JSON &amp; CSV Export:</strong> You can export complete backups of all your leave logs, plans, holiday lists, and quota parameters from the <em>Data &amp; Backups</em> settings panel at any time.</li>
-        <li><strong>Withdraw Consent:</strong> You may disable Web Push notifications, clear your local AI API key, or remove company workspace metadata at any time in Settings.</li>
-        <li><strong>Permanent Account Deletion:</strong> You can permanently delete your profile, leave bookings, plans, custom holidays, and push subscriptions by selecting <em>Delete Account &amp; Data</em> in your Account Settings.</li>
-      </ul>
+      <section class="section">
+        <h2><span class="num">06</span> Third-Party Service Providers</h2>
+        <p>We work with trusted infrastructure providers to deliver the application:</p>
+        <ul>
+          <li><strong>Google OAuth:</strong> For secure federated authentication.</li>
+          <li><strong>Supabase:</strong> For user authentication, PostgreSQL database, and Web Push edge dispatch.</li>
+          <li><strong>Vercel:</strong> For cloud hosting and global edge content delivery.</li>
+          <li><strong>User-Selected AI Providers (Optional):</strong> Only contacted if you configure an API key and invoke AI features.</li>
+        </ul>
+      </section>
 
-      <h2><span class="num">6.</span> Third-Party Service Providers</h2>
-      <p>We work with trusted infrastructure providers to deliver the application:</p>
-      <ul>
-        <li><strong>Google OAuth:</strong> For secure federated authentication.</li>
-        <li><strong>Supabase:</strong> For user authentication, PostgreSQL database, and Web Push edge dispatch.</li>
-        <li><strong>Vercel:</strong> For cloud hosting and global edge content delivery.</li>
-        <li><strong>User-Selected AI Providers (Optional):</strong> Only contacted if you configure an API key and invoke AI features.</li>
-      </ul>
+      <section class="section">
+        <h2><span class="num">07</span> Cookies &amp; Local Browser Storage</h2>
+        <p>
+          Leave Vault does <strong>not</strong> use advertising, analytics, or cross-site tracking cookies. Essential browser storage (<code>localStorage</code>, <code>sessionStorage</code>, and IndexedDB) is used strictly for authentication sessions, UI preferences, and offline reliability. See our <a href="/cookies.html" class="inline-link">Cookie &amp; Storage Notice</a> for full details.
+        </p>
+      </section>
 
-      <h2><span class="num">7.</span> Cookies &amp; Local Browser Storage</h2>
-      <p>
-        Leave Vault does <strong>not</strong> use advertising, analytics, or cross-site tracking cookies. Essential browser storage (<code>localStorage</code>, <code>sessionStorage</code>, and IndexedDB) is used strictly for authentication sessions, UI preferences, and offline reliability. See our <a href="/cookies.html" style="color: var(--accent-cyan); font-weight: 700;">Cookie &amp; Storage Notice</a> for full details.
-      </p>
-
-      <h2><span class="num">8.</span> Contact &amp; Inquiries</h2>
-      <p>
-        If you have questions regarding this Privacy Policy or wish to exercise your data rights, please reach out via the official repository or contact your workspace administrator.
-      </p>
+      <section class="section">
+        <h2><span class="num">08</span> Contact &amp; Inquiries</h2>
+        <p>
+          If you have questions regarding this Privacy Policy or wish to exercise your data rights, please reach out via the official repository or contact your workspace administrator.
+        </p>
+      </section>
     </div>
 
-    <div class="footer">
-      <div style="font-size: 12px; color: var(--text-sub);">
-        &copy; 2026 Leave Vault. All rights reserved. &bull; <a href="/terms.html">Terms of Service</a> &bull; <a href="/cookies.html">Cookies &amp; Storage</a>
+    <footer class="doc-footer">
+      <span>&copy; 2026 Leave Vault</span>
+      <div class="footer-links">
+        <a href="/terms.html">Terms of Service</a>
+        <a href="/cookies.html">Cookies &amp; Storage</a>
       </div>
-      <a href="/" class="nav-btn">Return to App &rarr;</a>
-    </div>
-  </div>
+    </footer>
+  </main>
 </body>
 </html>

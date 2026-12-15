@@ -588,14 +588,42 @@ export function useLeaveManagement({
       );
       await loadLeaves();
     } else if (action === 'log_wfh') {
-      const datesToBook = Array.isArray(details.dates) && details.dates.length > 0
-        ? details.dates
+      let datesToBook = Array.isArray(details.dates) && details.dates.length > 0
+        ? [...details.dates]
         : (details.startDate ? [details.startDate] : []);
 
-      await Promise.all(
-        datesToBook.map(d => addLeave(d, 'wfh', details.note || 'Work From Home', null, 1, currentUser?.id))
-      );
-      await loadLeaves();
+      if (details.startDate && details.endDate && details.endDate !== details.startDate && datesToBook.length <= 1) {
+        const expanded = [];
+        const sDate = new Date(details.startDate + 'T00:00:00');
+        const eDate = new Date(details.endDate + 'T00:00:00');
+        for (let d = new Date(sDate); d <= eDate; d.setDate(d.getDate() + 1)) {
+          const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          if (!isWeekend(dStr) && !isHoliday(dStr)) expanded.push(dStr);
+        }
+        if (expanded.length > 0) datesToBook = expanded;
+      }
+
+      if (datesToBook.length > 0) {
+        // Optimistically update calendar state immediately
+        setBookedDates(prev => {
+          const filtered = (prev || []).filter(b => !datesToBook.includes(b.date));
+          const additions = datesToBook.map(d => ({
+            date: d,
+            type: 'wfh',
+            duration: 1,
+            note: details.note || 'Work From Home',
+            plan_id: null
+          }));
+          const next = [...filtered, ...additions];
+          updateLeaveCounts(next);
+          return next;
+        });
+
+        await Promise.all(
+          datesToBook.map(d => addLeave(d, 'wfh', details.note || 'Work From Home', null, 1, currentUser?.id))
+        );
+        await loadLeaves();
+      }
     } else if (action === 'cancel_leave' || action === 'delete_leave') {
       const datesToCancel = details.dates || (details.startDate ? [details.startDate] : []);
       await Promise.all(

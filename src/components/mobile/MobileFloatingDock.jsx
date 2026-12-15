@@ -1,5 +1,5 @@
-import React, { useRef, useState, useLayoutEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useRef, useLayoutEffect } from 'react';
+import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import MobileLeaveDetailSheet from './MobileLeaveDetailSheet';
 import MobileProfileSheet from './MobileProfileSheet';
 import MobileSettingsSheet from './MobileSettingsSheet';
@@ -125,23 +125,58 @@ export default function MobileFloatingDock({
   const isCompactAi = isMobileAiOpen && mobileAiMode === 'compact';
   const isSelectionActive = (selectionStart !== null || previewDates.length > 0) && !isAiPreview;
 
-  // Measure dock inner content height so the dock morphs strictly along the vertical axis (no FLIP horizontal/diagonal drag)
+  // Track discrete dock mode/tab transitions so the dock smoothly morphs height between views,
+  // then releases to 'auto' so internal accordions (e.g. AppleWheelPicker, Booking Duration) expand upward naturally with zero clipping.
+  const dockModeKey = `${Boolean(isMobileMenuOpen)}-${mobileSubView || 'root'}-${mobileSettingsTab}-${Boolean(mobileConfirmOpen)}-${Boolean(viewingLeave)}-${Boolean(isMobileAiOpen)}-${mobileAiMode}-${Boolean(isSelectionActive)}`;
+  const dockWrapperRef = useRef(null);
   const dockContentRef = useRef(null);
-  const [dockHeight, setDockHeight] = useState('auto');
+  const dockHeightMV = useMotionValue('auto');
+  const prevHeightRef = useRef(0);
+  const activeHeightAnimRef = useRef(null);
 
+  // Continuously record current rendered height when settled in 'auto'
   useLayoutEffect(() => {
-    const el = dockContentRef.current;
+    const el = dockWrapperRef.current;
     if (!el) return;
-    if (el.offsetHeight > 0) setDockHeight(el.offsetHeight);
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const h = entry.target.offsetHeight;
-        if (h > 0) setDockHeight(h);
+    const ro = new ResizeObserver(() => {
+      if (dockHeightMV.get() === 'auto' && el.offsetHeight > 0) {
+        prevHeightRef.current = el.offsetHeight;
       }
     });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [dockHeightMV]);
+
+  useLayoutEffect(() => {
+    const wrapper = dockWrapperRef.current;
+    const content = dockContentRef.current;
+    if (!wrapper || !content) return;
+
+    const fromH = prevHeightRef.current || wrapper.offsetHeight;
+    // Temporarily release to 'auto' to measure the true target height of the new mode/tab
+    dockHeightMV.set('auto');
+    const maxAllowed = Math.round(window.innerHeight * 0.9);
+    const toH = Math.min(maxAllowed, Math.round(content.scrollHeight));
+
+    if (fromH > 0 && toH > 0 && Math.abs(toH - fromH) > 2) {
+      if (activeHeightAnimRef.current) activeHeightAnimRef.current.stop();
+      dockHeightMV.set(fromH);
+      activeHeightAnimRef.current = animate(dockHeightMV, toH, {
+        duration: 0.24,
+        ease: [0.32, 0.72, 0, 1],
+        onComplete: () => {
+          prevHeightRef.current = toH;
+          dockHeightMV.set('auto');
+        }
+      });
+    } else if (toH > 0) {
+      prevHeightRef.current = toH;
+    }
+
+    return () => {
+      if (activeHeightAnimRef.current) activeHeightAnimRef.current.stop();
+    };
+  }, [dockModeKey, dockHeightMV]);
 
   return (
     <>
@@ -170,24 +205,23 @@ export default function MobileFloatingDock({
             ? 'max(0.75rem, env(safe-area-inset-bottom, 0px))'
             : 'max(1.5rem, calc(1rem + env(safe-area-inset-bottom, 0px)))'
         }}
-        className="md:hidden fixed left-0 right-0 z-[50] flex justify-center px-3 sm:px-4 pointer-events-none"
+        className={`md:hidden fixed left-0 right-0 ${(isMobileMenuOpen || mobileConfirmOpen || viewingLeave !== null || isMobileAiOpen) ? 'z-[60]' : 'z-[50]'} flex justify-center px-3 sm:px-4 pointer-events-none`}
       >
         <motion.div
+          ref={dockWrapperRef}
           id="mobile-floating-dock"
-          animate={{ height: dockHeight }}
-          transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
-          style={{ transformOrigin: 'bottom center' }}
-          className={`pointer-events-auto overflow-hidden border border-border/80 backdrop-blur-2xl origin-bottom transition-[border-radius,background-color,box-shadow,width,max-width] duration-200 shadow-[0_12px_40px_-5px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.95)] ${
+          style={{ height: dockHeightMV, transformOrigin: 'bottom center' }}
+          className={`pointer-events-auto overflow-hidden border border-border/80 backdrop-blur-2xl origin-bottom flex flex-col transition-[border-radius,background-color,box-shadow,width,max-width] duration-200 shadow-[0_12px_40px_-5px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.95)] ${
             isExpandedDock
-              ? 'w-full rounded-[28px] bg-card/95 dark:bg-card/95 flex flex-col'
+              ? 'w-full rounded-[28px] bg-card/95 dark:bg-card/95'
               : isCompactAi
-                ? 'w-full max-w-md rounded-[28px] bg-card/95 dark:bg-card/95 flex flex-col shadow-2xl'
+                ? 'w-full max-w-md rounded-[28px] bg-card/95 dark:bg-card/95 shadow-2xl'
                 : isSelectionActive
                   ? 'w-full rounded-[28px] bg-slate-900 dark:bg-slate-950 text-white border border-slate-800 shadow-2xl'
                   : 'w-full max-w-sm rounded-[28px] bg-card/95 dark:bg-card/95'
           }`}
         >
-          <div ref={dockContentRef} className="w-full">
+          <div ref={dockContentRef} className="w-full h-full flex flex-col min-h-0">
           <AnimatePresence mode="wait">
             {/* ── 1. EXISTING LEAVE DETAIL STATE ── */}
             {viewingLeave && !isMobileMenuOpen && (
@@ -239,7 +273,7 @@ export default function MobileFloatingDock({
                 exit={{ opacity: 0, y: 12 }}
                 transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
                 style={{ transformOrigin: 'bottom center' }}
-                className={`${mobileSubView ? 'h-[min(90dvh,calc(100dvh-1.5rem-env(safe-area-inset-bottom,0px)))]' : 'max-h-[min(88dvh,calc(100dvh-2.5rem-env(safe-area-inset-bottom,0px)))]'} flex flex-col overflow-hidden origin-bottom`}
+                className="max-h-[min(88dvh,calc(100dvh-2.5rem-env(safe-area-inset-bottom,0px)))] flex flex-col overflow-hidden origin-bottom"
               >
                 {/* Pull Handle */}
                 <div className="flex justify-center pt-3 pb-1 flex-shrink-0">

@@ -877,7 +877,11 @@ const LeaveTracker = ({
             </div>
           </div>
           
-          <div className="w-full overflow-hidden">
+          <MorphingTabContent
+            activeKey={tableFilterTab}
+            tabOrder={['all', 'annual', 'special', 'remote']}
+            className="w-full overflow-hidden"
+          >
             {filteredBookedDates.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-muted-foreground/50 italic">
                 <CalendarDays size={32} className="mb-2 opacity-20" />
@@ -1015,7 +1019,7 @@ const LeaveTracker = ({
                 </tbody>
               </table>
             )}
-          </div>
+          </MorphingTabContent>
         </div>
       </div>
 

@@ -16,7 +16,7 @@ import {
   formatAiErrorMessage
 } from '../services/aiAssistantService';
 import { getBrandTheme } from '../utils/brandColorExtractor';
-import AppleBalanceTicker from './AppleBalanceTicker';
+import InlineActionProgressButton from './InlineActionProgressButton';
 import AssistantChangesTimeline from './AssistantChangesTimeline';
 import { getAssistantChangesLog, recordAssistantChange, clearAssistantChangesLog } from '../utils/assistantChangesLog';
 
@@ -664,8 +664,16 @@ const OptimizerPanel = ({
         </span>
       </div>
 
+      <AnimatePresence mode="wait" initial={false}>
       {maxUsableLeaves <= 0 ? (
-        <div className="p-5 text-center text-muted-foreground flex flex-col items-center gap-2 bg-muted/20 border border-border/60 rounded-2xl my-2">
+        <motion.div
+          key={`empty-balance-${selectedYear}`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+          className="p-5 text-center text-muted-foreground flex flex-col items-center gap-2 bg-muted/20 border border-border/60 rounded-2xl my-2"
+        >
           <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center">
             <Compass size={18} className="stroke-2" />
           </div>
@@ -673,14 +681,36 @@ const OptimizerPanel = ({
           <p className="text-[11px] text-muted-foreground max-w-[230px] leading-snug">
             No annual leaves left — unbook a day or increase your quota.
           </p>
-        </div>
+        </motion.div>
       ) : suggestions.length === 0 ? (
-        <div className="p-6 text-center text-muted-foreground flex flex-col items-center gap-2">
+        <motion.div
+          key={`empty-suggestions-${selectedYear}-${optimizerMode}-${targetMonth}-${leaveFilterTier}`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+          className="p-6 text-center text-muted-foreground flex flex-col items-center gap-2"
+        >
           <Compass size={24} className="text-muted-foreground/40 stroke-1" />
           <p className="text-xs font-medium">No optimal leave windows found for selected criteria.</p>
-        </div>
+        </motion.div>
       ) : (
-        suggestions.map((s, index) => {
+        <motion.div
+          key={`suggestions-${selectedYear}-${optimizerMode}-${targetMonth}-${leaveFilterTier}-${targetLeaves}-${suggestions.length}`}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          variants={{
+            hidden: { opacity: 0 },
+            visible: {
+              opacity: 1,
+              transition: { staggerChildren: 0.035, delayChildren: 0.02 }
+            },
+            exit: { opacity: 0, y: -6, transition: { duration: 0.14 } }
+          }}
+          className="space-y-2.5"
+        >
+        {suggestions.map((s, index) => {
           const isHero = index === 0 && optimizerMode === 'best';
           const sMonth = new Date(s.startDate).toLocaleString('default', { month: 'short' });
           const sDay = new Date(s.startDate).getDate();
@@ -690,8 +720,12 @@ const OptimizerPanel = ({
 
           if (isHero) {
             return (
-              <div
-                key={index}
+              <motion.div
+                key={`${s.startDate}-${index}`}
+                variants={{
+                  hidden: { opacity: 0, y: 10 },
+                  visible: { opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] } }
+                }}
                 onClick={() => handlePreviewClick(s)}
                 onMouseEnter={() => handleHover(s)}
                 onMouseLeave={() => handleHover(null)}
@@ -731,13 +765,17 @@ const OptimizerPanel = ({
                     <ChevronRight size={16} />
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           }
 
           return (
-            <div
-              key={index}
+            <motion.div
+              key={`${s.startDate}-${index}`}
+              variants={{
+                hidden: { opacity: 0, y: 10 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] } }
+              }}
               onClick={() => handlePreviewClick(s)}
               onMouseEnter={() => handleHover(s)}
               onMouseLeave={() => handleHover(null)}
@@ -769,10 +807,12 @@ const OptimizerPanel = ({
                   <ChevronRight size={14} />
                 </div>
               </div>
-            </div>
+            </motion.div>
           );
-        })
+        })}
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 
@@ -1294,40 +1334,29 @@ const OptimizerPanel = ({
                           >
                             <AnimatePresence mode="wait" initial={false}>
                             {activeTickerData[msg.id] ? (
-                              <motion.div
+                              <InlineActionProgressButton
                                 key="desktop-ticker"
-                                initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                                transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
-                                className="py-2.5 px-2 flex flex-col items-center justify-center bg-muted/40 border border-border rounded-xl"
-                              >
-                                <AppleBalanceTicker
-                                  initialValue={activeTickerData[msg.id].initialValue}
-                                  targetValue={activeTickerData[msg.id].targetValue}
-                                  totalQuota={activeTickerData[msg.id].totalQuota}
-                                  leaveType={activeTickerData[msg.id].leaveType}
-                                  leaveLabel={activeTickerData[msg.id].leaveLabel}
-                                  leaveColor={activeTickerData[msg.id].leaveColor}
-                                  deductedCount={activeTickerData[msg.id].deductedCount}
-                                  actionType={activeTickerData[msg.id].actionType}
-                                  compact={true}
-                                  onComplete={async () => {
-                                    try {
-                                      if (activeTickerData[msg.id]?.onDone) {
-                                        await activeTickerData[msg.id].onDone();
-                                      }
-                                    } finally {
-                                      setActiveTickerData(prev => {
-                                        const next = { ...prev };
-                                        delete next[msg.id];
-                                        return next;
-                                      });
+                                initialValue={activeTickerData[msg.id].initialValue}
+                                targetValue={activeTickerData[msg.id].targetValue}
+                                totalQuota={activeTickerData[msg.id].totalQuota}
+                                leaveType={activeTickerData[msg.id].leaveType}
+                                leaveLabel={activeTickerData[msg.id].leaveLabel}
+                                leaveColor={activeTickerData[msg.id].leaveColor}
+                                actionType={activeTickerData[msg.id].actionType}
+                                onComplete={async () => {
+                                  try {
+                                    if (activeTickerData[msg.id]?.onDone) {
+                                      await activeTickerData[msg.id].onDone();
                                     }
-                                  }}
-                                  autoDismissMs={1300}
-                                />
-                              </motion.div>
+                                  } finally {
+                                    setActiveTickerData(prev => {
+                                      const next = { ...prev };
+                                      delete next[msg.id];
+                                      return next;
+                                    });
+                                  }
+                                }}
+                              />
                             ) : appliedActions[msg.id] ? (() => {
                               const type = (msg.details?.leaveType || 'pl').toLowerCase();
                               const leaveTypeName = leaveConfigs?.find(c => c.id === type)?.name || leaveNames?.[type] || `${type.toUpperCase()} Leave`;

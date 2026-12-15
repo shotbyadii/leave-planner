@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { AiProviderLogo } from '../AiProviderLogo';
 import SegmentedPolicyTabs, { tabSlideVariants, useTabDirection } from '../SegmentedPolicyTabs';
+import ScrollFadeContainer from '../ScrollFadeContainer';
+import SlateSelect from '../SlateSelect';
 import AppleWheelPicker from '../AppleWheelPicker';
 import HolidayManager from '../HolidayManager';
 import ConsecutiveLimitControl from '../ConsecutiveLimitControl';
@@ -185,6 +187,9 @@ export default function MobileSettingsSheet({
   const [isExportingMobile, setIsExportingMobile] = useState(false);
   const [isExportingCsvMobile, setIsExportingCsvMobile] = useState(false);
   const [isImportingMobile, setIsImportingMobile] = useState(false);
+  const [editingAnnualId, setEditingAnnualId] = useState(null);
+  const [editingWfh, setEditingWfh] = useState(false);
+  const [mobileSaveSuccess, setMobileSaveSuccess] = useState(false);
   const [mobileHolidaysStagingState, setMobileHolidaysStagingState] = useState({
     isStaging: false,
     stagedCount: 0,
@@ -325,12 +330,12 @@ export default function MobileSettingsSheet({
   return (
     <motion.div 
       key="mobile-settings" 
-      initial={{ opacity: 0, x: 20 }} 
-      animate={{ opacity: 1, x: 0 }} 
-      exit={{ opacity: 0, x: -20 }} 
+      initial={{ opacity: 0, y: 12 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      exit={{ opacity: 0, y: 12 }} 
       transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }} 
       style={{ transformOrigin: 'bottom center' }}
-      className="flex flex-col flex-1 min-h-0 overflow-hidden origin-bottom"
+      className="flex flex-col h-[min(72dvh,calc(100dvh-2.5rem-env(safe-area-inset-bottom,0px)))] min-h-0 overflow-hidden origin-bottom"
     >
       {/* Pinned Header */}
       <div className="flex items-center justify-between px-4 pt-1 pb-2 border-b border-border flex-shrink-0">
@@ -364,9 +369,9 @@ export default function MobileSettingsSheet({
         <SegmentedPolicyTabs
           tabs={[
             { id: 'quotas', label: 'Quotas', icon: SlidersHorizontal },
-            { id: 'ai', label: 'Calendar AI', icon: Sparkles },
+            { id: 'ai', label: 'AI Integration', icon: Sparkles },
             { id: 'holidays', label: 'Public Holidays', icon: Clock },
-            { id: 'backup', label: 'Backups', icon: FileText }
+            { id: 'backup', label: 'Data & Alerts', icon: FileText }
           ]}
           activeTab={mobileSettingsTab}
           onChange={setMobileSettingsTab}
@@ -376,7 +381,10 @@ export default function MobileSettingsSheet({
       </div>
 
       {/* Scrollable Tab Content Body */}
-      <div className={`flex-1 min-h-0 ${mobileSettingsTab === 'holidays' ? 'overflow-hidden py-1.5 pb-2.5' : 'overflow-y-auto overflow-x-hidden py-2.5 pb-4'} px-4 flex flex-col gap-3 no-scrollbar overscroll-contain`}>
+      <ScrollFadeContainer
+        disabled={mobileSettingsTab === 'holidays'}
+        className={`flex-1 min-h-0 ${mobileSettingsTab === 'holidays' ? 'overflow-hidden py-1.5 pb-2.5' : 'overflow-y-auto overflow-x-hidden py-2.5 pb-6'} px-4 flex flex-col gap-3 no-scrollbar overscroll-contain`}
+      >
         <AnimatePresence mode="wait" custom={settingsTabDir} initial={false}>
           {mobileSettingsTab === 'quotas' && (
             <motion.div
@@ -432,20 +440,15 @@ export default function MobileSettingsSheet({
                     data-capability="annual-policy-edit"
                     className="flex flex-col gap-3"
                   >
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
-                        <SlidersHorizontal size={13} className="text-cyan-500" /> Tier 1: Annual Leave Bank
-                      </span>
-                      <span className="text-[9px] font-mono text-muted-foreground">
-                        Deducts from vacation balance
-                      </span>
-                    </div>
-
                     {/* Dynamic Annual Categories List */}
                     <div className="grid grid-cols-1 gap-2.5">
                       {mobileAnnualConfigs.map(c => (
                         <AppleWheelPicker
                           key={c.id}
+                          collapsible={true}
+                          isExpanded={editingAnnualId === c.id}
+                          onToggleExpand={() => setEditingAnnualId(prev => prev === c.id ? null : c.id)}
+                          dimmed={editingAnnualId !== null && editingAnnualId !== c.id}
                           code={c.shortCode || getShortform(c.name, c.id)}
                           label={c.name}
                           value={c.quota}
@@ -466,7 +469,7 @@ export default function MobileSettingsSheet({
                     </div>
 
                     {/* Add Custom Annual Category */}
-                    <div className="pt-2 pb-4">
+                    <div className={`pt-2 pb-4 transition-opacity duration-200 ${editingAnnualId !== null ? 'opacity-40 pointer-events-none select-none' : ''}`}>
                       {showMobileAddAnnual ? (
                         <div className="p-3 bg-card border border-border rounded-xl flex flex-col gap-2 shadow-lg">
                           <span className="text-[11px] font-bold text-foreground font-mono">New Annual Leave Category</span>
@@ -498,6 +501,7 @@ export default function MobileSettingsSheet({
                       ) : (
                         <button
                           type="button"
+                          disabled={editingAnnualId !== null}
                           data-capability="add-annual-category"
                           onClick={() => setShowMobileAddAnnual(true)}
                           className="w-full py-2.5 bg-card/90 backdrop-blur-xs border border-dashed border-border/80 hover:border-foreground/40 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-all cursor-pointer active:scale-98 shadow-xs"
@@ -522,7 +526,7 @@ export default function MobileSettingsSheet({
                     className="flex flex-col gap-3"
                   >
                     {/* WFH Enable Toggle */}
-                    <div className="flex items-center justify-between p-3 bg-muted/30 border border-border/60 rounded-2xl">
+                    <div className={`flex items-center justify-between p-3 bg-muted/30 border border-border/60 rounded-2xl transition-opacity duration-200 ${editingWfh ? 'opacity-40 pointer-events-none select-none' : ''}`}>
                       <div className="flex flex-col">
                         <span className="text-xs font-bold text-foreground">Enable Remote / WFH</span>
                         <span className="text-[10px] text-muted-foreground font-medium">
@@ -546,6 +550,9 @@ export default function MobileSettingsSheet({
                       <div className="grid grid-cols-1 gap-2">
                         <AppleWheelPicker
                           code="WFH"
+                          collapsible={true}
+                          isExpanded={editingWfh}
+                          onToggleExpand={() => setEditingWfh(prev => !prev)}
                           label="Monthly WFH"
                           value={mobileWfhConfig.quota ?? (parseInt(localStorage.getItem('quota_wfh') || '10', 10))}
                           onChange={(val) => updateMobileConfig('wfh', { quota: val })}
@@ -560,133 +567,47 @@ export default function MobileSettingsSheet({
                     )}
 
                     {/* Attendance Check-in Prompt Preference */}
-                    <div className="p-2.5 bg-muted/40 border border-border/80 rounded-xl flex justify-between items-center">
+                    <div className={`p-2.5 bg-muted/40 border border-border/80 rounded-xl flex justify-between items-center transition-opacity duration-200 ${editingWfh ? 'opacity-40 pointer-events-none select-none' : ''}`}>
                       <div className="flex flex-col min-w-0 pr-2">
                         <span className="text-xs font-bold text-foreground truncate">Check-in Prompt Time</span>
                         <span className="text-[10px] text-muted-foreground truncate">Daily WFH vs Office prompt</span>
                       </div>
-                      <select
-                        value={wfhPromptHour}
-                        onChange={(e) => {
-                          const val = e.target.value;
+                      <SlateSelect
+                        label="Check-in Time"
+                        wheel={true}
+                        value={String(wfhPromptHour)}
+                        onChange={(val) => {
                           setWfhPromptHour(val);
                           localStorage.setItem('wfh_prompt_hour', val);
                         }}
-                        className="bg-card border border-border rounded-lg px-2 py-1 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
-                      >
-                        {[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(h => {
+                        menuWidth="w-36"
+                        options={[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(h => {
                           const period = h >= 12 ? 'PM' : 'AM';
                           const displayH = h > 12 ? h - 12 : (h === 0 ? 12 : h);
-                          return (
-                            <option key={h} value={h}>
-                              {displayH}:00 {period}
-                            </option>
-                          );
+                          return { value: String(h), label: `${displayH}:00 ${period}` };
                         })}
-                      </select>
+                      />
                     </div>
 
                     {/* Attendance Catch-up Prompt Mode */}
-                    <div className="p-2.5 bg-muted/40 border border-border/80 rounded-xl flex justify-between items-center">
+                    <div className={`p-2.5 bg-muted/40 border border-border/80 rounded-xl flex justify-between items-center transition-opacity duration-200 ${editingWfh ? 'opacity-40 pointer-events-none select-none' : ''}`}>
                       <div className="flex flex-col min-w-0 pr-2">
                         <span className="text-xs font-bold text-foreground truncate">Catch-up Card Mode</span>
                         <span className="text-[10px] text-muted-foreground truncate">Multi-day stack or Today only</span>
                       </div>
-                      <select
+                      <SlateSelect
+                        label="Catch-up Mode"
                         value={attendanceCatchupMode}
-                        onChange={(e) => {
-                          const val = e.target.value;
+                        onChange={(val) => {
                           setAttendanceCatchupMode(val);
                           localStorage.setItem('attendance_catchup_mode', val);
                         }}
-                        className="bg-card border border-border rounded-lg px-2 py-1 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
-                      >
-                        <option value="multi_day">Multi-day Cards</option>
-                        <option value="current_day">Today Only</option>
-                      </select>
-                    </div>
-
-                    {/* Web Push Background Notifications Card */}
-                    <div className="p-3 bg-muted/40 border border-border/80 rounded-xl flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
-                          <Bell size={13} className="text-purple-500" /> Web Push Background Alerts
-                        </span>
-                        <span className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border flex-shrink-0 ${
-                          pushSubscribed 
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' 
-                            : 'bg-muted text-muted-foreground border-border/80'
-                        }`}>
-                          {pushSubscribed ? 'Active ✓' : 'Inactive'}
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed">
-                        Receive attendance check-in reminders on your phone even when Leave Vault is completely closed.
-                      </p>
-                      {testPushStatus && (
-                        <div className="text-[10px] font-mono text-purple-600 dark:text-purple-400 font-semibold px-2 py-1 bg-purple-500/10 rounded-lg border border-purple-500/20">
-                          {testPushStatus}
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2 pt-1">
-                        {pushSubscribed ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                setTestPushStatus('Dispatching test push to phone...');
-                                const res = await triggerTestWebPush(currentUser?.id);
-                                if (res && res.success) {
-                                  setTestPushStatus('✅ Test push sent! Check notification shade.');
-                                } else {
-                                  setTestPushStatus(res?.error || res?.message || 'Failed to dispatch test push');
-                                }
-                                setTimeout(() => setTestPushStatus(''), 5000);
-                              }}
-                              className="flex-1 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 rounded-xl text-xs font-bold transition-all text-center cursor-pointer"
-                            >
-                              Send Test Push
-                            </button>
-                            <button
-                              type="button"
-                              disabled={pushLoading}
-                              onClick={async () => {
-                                setPushLoading(true);
-                                await unsubscribeUserFromPush();
-                                setPushSubscribed(false);
-                                setPushLoading(false);
-                                setTestPushStatus('Web Push disabled.');
-                                setTimeout(() => setTestPushStatus(''), 3000);
-                              }}
-                              className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                            >
-                              Disable
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={pushLoading}
-                            onClick={async () => {
-                              setPushLoading(true);
-                              setTestPushStatus('Requesting push permission...');
-                              const res = await subscribeUserToPush(currentUser?.id);
-                              if (res && res.success) {
-                                setPushSubscribed(true);
-                                setTestPushStatus('✅ Background Web Push enabled!');
-                              } else {
-                                setTestPushStatus(res?.reason || res?.error || 'Failed to enable push');
-                              }
-                              setPushLoading(false);
-                              setTimeout(() => setTestPushStatus(''), 5000);
-                            }}
-                            className="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            {pushLoading ? <Loader2 size={13} className="animate-spin" /> : <Bell size={13} />}
-                            Enable Background Web Push
-                          </button>
-                        )}
-                      </div>
+                        menuWidth="w-44"
+                        options={[
+                          { value: 'multi_day', label: 'Multi-day Cards' },
+                          { value: 'current_day', label: 'Today Only' }
+                        ]}
+                      />
                     </div>
                   </motion.div>
                 )}
@@ -722,9 +643,11 @@ export default function MobileSettingsSheet({
                             className={`p-3 rounded-xl border transition-all flex flex-col gap-2.5 ${
                               isEditing
                                 ? 'bg-card border-primary/60 shadow-lg ring-1 ring-primary/20'
-                                : c.enabled !== false
-                                  ? 'bg-card border-border/80 shadow-xs'
-                                  : 'bg-muted/20 border-border/40 opacity-70'
+                                : editingMobileSpecialId !== null
+                                  ? 'bg-card border-border/80 opacity-40 pointer-events-none select-none'
+                                  : c.enabled !== false
+                                    ? 'bg-card border-border/80 shadow-xs'
+                                    : 'bg-muted/20 border-border/40 opacity-70'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -849,15 +772,18 @@ export default function MobileSettingsSheet({
                                     <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground font-mono block mb-1">
                                       Cadence
                                     </label>
-                                    <select
+                                    <SlateSelect
+                                      label="Cadence"
                                       value={c.cadence || 'month'}
-                                      onChange={(e) => updateMobileConfig(c.id, { cadence: e.target.value })}
-                                      className="w-full bg-muted/40 border border-border rounded-lg px-2 py-1.5 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
-                                    >
-                                      <option value="month">Monthly Reset</option>
-                                      <option value="year">Annual Reset</option>
-                                      <option value="event">Per Incident / Event</option>
-                                    </select>
+                                      onChange={(val) => updateMobileConfig(c.id, { cadence: val })}
+                                      className="w-full"
+                                      menuWidth="w-44"
+                                      options={[
+                                        { value: 'month', label: 'Monthly Reset' },
+                                        { value: 'year', label: 'Annual Reset' },
+                                        { value: 'event', label: 'Per Incident / Event' }
+                                      ]}
+                                    />
                                   </div>
 
                                   <div>
@@ -1330,9 +1256,9 @@ export default function MobileSettingsSheet({
                       setTimeout(() => setMobileToast(''), 3000);
                     }}
                     disabled={isExportingCsvMobile}
-                    className="flex-1 py-2.5 bg-card border border-border text-foreground hover:bg-muted rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer"
+                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer"
                   >
-                    <FileSpreadsheet size={14} className="text-foreground" /> {isExportingCsvMobile ? 'Exporting...' : 'CSV Report'}
+                    <FileSpreadsheet size={14} /> {isExportingCsvMobile ? 'Exporting...' : 'CSV Report'}
                   </button>
                 </div>
               </div>
@@ -1369,6 +1295,89 @@ export default function MobileSettingsSheet({
                     disabled={isImportingMobile} 
                   />
                 </label>
+              </div>
+
+              {/* Web Push Background Notifications Card */}
+              <div className="bg-muted/40 border border-border/80 rounded-2xl p-3.5 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-foreground font-mono flex items-center gap-1.5">
+                    <Bell size={13} className="text-purple-500" /> Web Push Alerts
+                  </span>
+                  <span className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border flex-shrink-0 ${
+                    pushSubscribed 
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' 
+                      : 'bg-muted text-muted-foreground border-border/80'
+                  }`}>
+                    {pushSubscribed ? 'Active ✓' : 'Inactive'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed font-sans">
+                  Receive attendance check-in reminders on your phone even when Leave Vault is completely closed.
+                </p>
+                {testPushStatus && (
+                  <div className="text-[10px] font-mono text-purple-600 dark:text-purple-400 font-semibold px-2 py-1 bg-purple-500/10 rounded-lg border border-purple-500/20">
+                    {testPushStatus}
+                  </div>
+                )}
+                <div className="flex items-center gap-2 pt-0.5">
+                  {pushSubscribed ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setTestPushStatus('Dispatching test push to phone...');
+                          const res = await triggerTestWebPush(currentUser?.id);
+                          if (res && res.success) {
+                            setTestPushStatus('✅ Test push sent! Check notification shade.');
+                          } else {
+                            setTestPushStatus(res?.error || res?.message || 'Failed to dispatch test push');
+                          }
+                          setTimeout(() => setTestPushStatus(''), 5000);
+                        }}
+                        className="flex-1 py-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 rounded-xl text-xs font-bold transition-all text-center cursor-pointer"
+                      >
+                        Send Test Push
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={async () => {
+                          setPushLoading(true);
+                          await unsubscribeUserFromPush();
+                          setPushSubscribed(false);
+                          setPushLoading(false);
+                          setTestPushStatus('Web Push disabled.');
+                          setTimeout(() => setTestPushStatus(''), 3000);
+                        }}
+                        className="px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                      >
+                        Disable
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={pushLoading}
+                      onClick={async () => {
+                        setPushLoading(true);
+                        setTestPushStatus('Requesting push permission...');
+                        const res = await subscribeUserToPush(currentUser?.id);
+                        if (res && res.success) {
+                          setPushSubscribed(true);
+                          setTestPushStatus('✅ Background Web Push enabled!');
+                        } else {
+                          setTestPushStatus(res?.reason || res?.error || 'Failed to enable push');
+                        }
+                        setPushLoading(false);
+                        setTimeout(() => setTestPushStatus(''), 5000);
+                      }}
+                      className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {pushLoading ? <Loader2 size={13} className="animate-spin" /> : <Bell size={13} />}
+                      Enable Background Web Push
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Legal & Compliance Links */}
@@ -1411,7 +1420,7 @@ export default function MobileSettingsSheet({
             {mobileToast}
           </div>
         )}
-      </div>
+      </ScrollFadeContainer>
 
       {/* Pinned Sticky Footer Action Buttons */}
       <div className="px-4 pt-2.5 pb-3.5 border-t border-border bg-card/95 backdrop-blur-md flex-shrink-0">
@@ -1456,13 +1465,13 @@ export default function MobileSettingsSheet({
               disabled={mobileTestingGemini}
               onClick={async () => {
                 let finalModel = mobileSelectedModel;
-                const keyChangedOrUnverified = mobileHasActiveKey && (
-                  !mobileTestGeminiResult?.success ||
+                const keyChanged = mobileHasActiveKey && (
                   mobileGeminiKey.trim() !== getStoredGeminiApiKey() ||
-                  mobileAiProvider !== getStoredAiProvider()
+                  mobileAiProvider !== getStoredAiProvider() ||
+                  mobileCustomBaseUrl.trim() !== getStoredCustomBaseUrl()
                 );
 
-                if (keyChangedOrUnverified) {
+                if (keyChanged) {
                   setMobileTestingGemini(true);
                   setMobileTestGeminiResult(null);
                   try {
@@ -1513,16 +1522,40 @@ export default function MobileSettingsSheet({
                   wfhPromptHour: wfhPromptHour,
                   attendanceCatchupMode: attendanceCatchupMode
                 });
-                setMobileToast('Settings Saved!');
+                setMobileSaveSuccess(true);
                 setTimeout(() => {
-                  setMobileToast('');
+                  setMobileSaveSuccess(false);
                   onBack();
-                }, 500);
+                }, 450);
               }} 
-              className="flex-1 py-2.5 bg-primary text-primary-foreground text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-60 transition-all cursor-pointer"
+              className={`flex-1 py-2.5 text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-60 transition-colors duration-200 cursor-pointer ${
+                mobileSaveSuccess
+                  ? 'bg-emerald-600 text-white shadow-emerald-600/25'
+                  : 'bg-primary text-primary-foreground'
+              }`}
             >
-              {mobileTestingGemini ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              {mobileTestingGemini ? 'Testing Key...' : 'Save Settings'}
+              {mobileTestingGemini ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Testing Key...</span>
+                </>
+              ) : mobileSaveSuccess ? (
+                <motion.span
+                  key="saved-check"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Check size={14} strokeWidth={3} />
+                  <span>Saved</span>
+                </motion.span>
+              ) : (
+                <>
+                  <Save size={14} />
+                  <span>Save Settings</span>
+                </>
+              )}
             </button>
           </div>
         )}

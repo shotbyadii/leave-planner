@@ -7,6 +7,7 @@ import { getCompanyInitials } from '../../utils/companyLogoUtils';
 import { getLeaveColor } from '../../utils/colorUtils';
 import { getSpecialBenefitIcon } from '../../utils/specialBenefitUtils';
 import { APP_CONFIG } from '../../constants/brand';
+import ScrollFadeContainer from '../ScrollFadeContainer';
 
 export default function MobileMenuSheet({
   onClose,
@@ -39,7 +40,7 @@ export default function MobileMenuSheet({
       exit={{ opacity: 0, y: 12 }} 
       transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
       style={{ transformOrigin: 'bottom center' }}
-      className="flex flex-col flex-1 min-h-0 overflow-hidden origin-bottom"
+      className="flex flex-col h-[min(80dvh,calc(100dvh-2.5rem-env(safe-area-inset-bottom,0px)))] min-h-0 overflow-hidden origin-bottom"
     >
       {/* Header row */}
       <div className="px-4 py-3 flex items-center justify-between border-b border-border bg-muted/20 flex-shrink-0">
@@ -78,7 +79,7 @@ export default function MobileMenuSheet({
       </div>
 
       {/* Scrollable Content Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar overscroll-contain flex flex-col">
+      <ScrollFadeContainer className="flex-1 min-h-0 overflow-y-auto no-scrollbar overscroll-contain flex flex-col">
         {/* Mobile Profile & Settings Quick Action Buttons + Install App CTA */}
         <div className="p-3 bg-muted/10 border-b border-border/60 flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-2">
@@ -326,7 +327,7 @@ export default function MobileMenuSheet({
             )}
           </MorphingTabContent>
         </div>
-      </div>
+      </ScrollFadeContainer>
 
       {/* Pinned Action Footer */}
       <div className="px-4 pt-2.5 pb-3 border-t border-border bg-card/95 backdrop-blur-md flex flex-col gap-2 flex-shrink-0">

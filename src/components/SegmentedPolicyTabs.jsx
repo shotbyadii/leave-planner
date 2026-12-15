@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import { hapticSelectionTick } from '../utils/haptics';
 
 /**
@@ -62,11 +62,13 @@ export const SegmentedPolicyTabs = ({
       const cScrollLeft = container.scrollLeft;
       const cWidth = container.clientWidth;
 
-      // Only scroll the internal horizontal container if tab is outside visible area
+      // Smoothly center the active tab in the horizontal strip whenever tabs overflow
       // Avoid calling native el.scrollIntoView() which scrolls ancestor page containers vertically
-      if (elLeft < cScrollLeft + 12 || elRight > cScrollLeft + cWidth - 12) {
+      if (container.scrollWidth > cWidth + 2) {
+        const maxScroll = container.scrollWidth - cWidth;
+        const targetLeft = Math.min(maxScroll, Math.max(0, elLeft - (cWidth / 2) + (el.offsetWidth / 2)));
         container.scrollTo({
-          left: Math.max(0, elLeft - (cWidth / 2) + (el.offsetWidth / 2)),
+          left: targetLeft,
           behavior: 'smooth'
         });
       }
@@ -231,7 +233,9 @@ export const MorphingTabContent = ({
   direction = undefined
 }) => {
   const containerRef = React.useRef(null);
-  const [height, setHeight] = React.useState('auto');
+  const heightMV = useMotionValue('auto');
+  const lastHeightRef = React.useRef(0);
+  const activeAnimRef = React.useRef(null);
 
   const order = tabOrder || DEFAULT_TAB_ORDER;
   const prevKeyRef = React.useRef(activeKey);
@@ -245,29 +249,43 @@ export const MorphingTabContent = ({
   const dir = direction !== undefined ? direction : directionRef.current;
 
   React.useLayoutEffect(() => {
-    if (containerRef.current) {
-      if (containerRef.current.offsetHeight) {
-        setHeight(containerRef.current.offsetHeight);
-      }
-      const observer = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          if (entry.target && entry.target.offsetHeight > 0) {
-            setHeight(entry.target.offsetHeight);
+    const el = containerRef.current;
+    if (!el) return;
+    const initialH = el.offsetHeight;
+    if (initialH > 0 && lastHeightRef.current === 0) {
+      lastHeightRef.current = initialH;
+      heightMV.set(initialH);
+    }
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const nextH = Math.round(entry.target.getBoundingClientRect().height);
+        if (nextH > 0 && nextH !== lastHeightRef.current) {
+          const prevH = lastHeightRef.current;
+          lastHeightRef.current = nextH;
+          if (activeAnimRef.current) activeAnimRef.current.stop();
+          if (prevH === 0) {
+            heightMV.set(nextH);
+          } else {
+            activeAnimRef.current = animate(heightMV, nextH, {
+              duration: 0.22,
+              ease: [0.32, 0.72, 0, 1]
+            });
           }
         }
-      });
-      observer.observe(containerRef.current);
-      return () => observer.disconnect();
-    }
-  }, [activeKey]);
+      }
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (activeAnimRef.current) activeAnimRef.current.stop();
+    };
+  }, [heightMV]);
 
   return (
     <motion.div
       data-testid="morphing-tab-content"
-      animate={{ height }}
-      transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
       className={`w-full overflow-hidden ${className}`}
-      style={{ minHeight }}
+      style={{ height: heightMV, minHeight }}
     >
       <div ref={containerRef} className="w-full py-1 px-1">
         <AnimatePresence mode="wait" custom={dir} initial={false}>

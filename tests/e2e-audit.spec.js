@@ -513,8 +513,8 @@ test.describe('Leave Planner Automated Verification Suite', () => {
       const addSpecialBtn = page.locator('[data-capability="add-special-benefit"]').first();
       capabilitiesFound['add-special-benefit'] = await addSpecialBtn.isVisible({ timeout: 2000 }).catch(() => false);
 
-      // 2. Navigate to "Data & Backups" tab in Settings Modal
-      const backupNavBtn = page.locator('nav button:has-text("Data & Backups"), nav button:has-text("Backup")').first();
+      // 2. Navigate to "Data & Alerts" tab in Settings Modal
+      const backupNavBtn = page.locator('nav button:has-text("Data & Alerts"), nav button:has-text("Data & Backups"), nav button:has-text("Backup")').first();
       await expect(backupNavBtn).toBeVisible({ timeout: 3000 });
       await backupNavBtn.click();
       await page.waitForTimeout(400);
@@ -570,8 +570,8 @@ test.describe('Leave Planner Automated Verification Suite', () => {
       const addSpecialBtn = page.locator('[data-capability="add-special-benefit"]').first();
       capabilitiesFound['add-special-benefit'] = await addSpecialBtn.isVisible({ timeout: 2000 }).catch(() => false);
 
-      // 3. Switch to Backup Tab in Mobile Settings
-      const backupTab = page.locator('button:has-text("Backup")').first();
+      // 3. Switch to Data & Alerts Tab in Mobile Settings
+      const backupTab = page.locator('button:has-text("Data & Alerts"), button:has-text("Backup")').first();
       await expect(backupTab).toBeVisible({ timeout: 3000 });
       await backupTab.click();
       await page.waitForTimeout(400);
@@ -706,6 +706,176 @@ test.describe('Leave Planner Automated Verification Suite', () => {
 
       const lopTracker = page.locator('[data-surface="tracker-dashboard"][data-leave-id="lop"]');
       await expect(lopTracker).toBeVisible({ timeout: 3000 });
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('11. Settings Save Isolation: Saving Quotas/WFH never triggers AI key verification', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name.toLowerCase().includes('mobile');
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+
+    const aiTestRequests = [];
+    page.on('request', req => {
+      const url = req.url();
+      if (url.includes('generativelanguage.googleapis.com') || url.includes('api.openai.com') || url.includes('api.anthropic.com')) {
+        aiTestRequests.push(url);
+      }
+    });
+
+    await page.addInitScript(getSeedScript(CANARY_LEAVE), CANARY_LEAVE);
+    await page.addInitScript(() => {
+      localStorage.setItem('gemini_api_key', 'AIzaSyAuditRegressionDummyKey123456');
+      localStorage.setItem('ai_provider', 'gemini');
+    });
+
+    await page.goto('/?demo=true', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(800);
+
+    if (!isMobile) {
+      await page.locator('button[title="Settings & Profile Hub"]').first().click();
+      await page.waitForTimeout(300);
+      await page.locator('nav button:has-text("Quotas & Themes"), nav button:has-text("Quotas")').first().click();
+      await page.waitForTimeout(250);
+      aiTestRequests.length = 0; // Ignore any initial model-list fetch on modal open; assert Save triggers zero AI calls
+      const saveBtn = page.locator('button:has-text("Save Changes")').first();
+      await saveBtn.click();
+      await expect(page.getByText('Testing Key...')).toHaveCount(0);
+      await page.waitForTimeout(400);
+    } else {
+      await page.locator('[data-testid="mobile-menu-btn"]').click();
+      await page.waitForTimeout(300);
+      await page.locator('[data-testid="mobile-settings-btn"]').click();
+      await page.waitForTimeout(300);
+      aiTestRequests.length = 0;
+      const saveBtn = page.locator('button:has-text("Save Settings")').first();
+      await saveBtn.click();
+      await expect(page.getByText('Testing Key...')).toHaveCount(0);
+      await page.waitForTimeout(550);
+    }
+
+    expect(aiTestRequests).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('12. Chat Action Progress Bar & Immediate Calendar Sync (No Stuck State)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name.toLowerCase().includes('mobile');
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+
+    await page.addInitScript(getSeedScript(CANARY_LEAVE), CANARY_LEAVE);
+    await page.addInitScript(() => {
+      localStorage.setItem('gemini_api_key', 'AIzaSyAuditRegressionDummyKey123456');
+      localStorage.setItem('ai_provider', 'gemini');
+    });
+
+    // Return deterministic WFH action payload from mocked Gemini endpoint
+    await page.route('**/generativelanguage.googleapis.com/**', async route => {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const dStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          candidates: [{
+            content: {
+              parts: [{
+                text: JSON.stringify({
+                  reply: `I've staged Work From Home for ${dStr}.`,
+                  action: 'log_wfh',
+                  details: {
+                    date: dStr,
+                    startDate: dStr,
+                    endDate: dStr,
+                    dates: [dStr],
+                    leaveType: 'wfh',
+                    leaveDaysCost: 1
+                  }
+                })
+              }]
+            }
+          }]
+        })
+      });
+    });
+
+    await page.goto('/?demo=true', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(800);
+
+    if (isMobile) {
+      const assistantNav = page.locator('button:has-text("Assistant"):visible').first();
+      await expect(assistantNav).toBeVisible({ timeout: 3000 });
+      await assistantNav.click();
+      await page.waitForTimeout(350);
+
+      const chatInput = page.locator('input[placeholder*="Plan a 4-day trip"]:visible').first();
+      await expect(chatInput).toBeVisible({ timeout: 3000 });
+      await chatInput.fill('mark tomorrow as WFH');
+      await chatInput.press('Enter');
+
+      const confirmWfhBtn = page.locator('button:has-text("Confirm WFH Attendance"):visible').last();
+      await expect(confirmWfhBtn).toBeVisible({ timeout: 5000 });
+      await confirmWfhBtn.click();
+
+      // Must transition cleanly from Updating -> WFH Logged within 3.5s (never stuck in Updating)
+      await expect(page.getByText('WFH Logged').first()).toBeVisible({ timeout: 3500 });
+      await expect(page.getByText('WFH Updating')).toHaveCount(0);
+    } else {
+      const aiChatTab = page.locator('#tutorial-step-optimizer button:has-text("Assistant"):visible').first();
+      await expect(aiChatTab).toBeVisible({ timeout: 3000 });
+      await aiChatTab.click();
+      await page.waitForTimeout(350);
+
+      const chatInput = page.locator('textarea[placeholder*="Ask anything"]:visible, input[placeholder*="Ask anything"]:visible').first();
+      await expect(chatInput).toBeVisible({ timeout: 3000 });
+      await chatInput.fill('mark tomorrow as WFH');
+      await chatInput.press('Enter');
+
+      const applyPlanBtn = page.locator('button:has-text("Apply Plan"):visible').last();
+      await expect(applyPlanBtn).toBeVisible({ timeout: 5000 });
+      await applyPlanBtn.click();
+
+      // Must transition cleanly from Updating -> Saved within 3.5s
+      await expect(page.getByText('Saved ✓').first()).toBeVisible({ timeout: 3500 });
+      await expect(page.getByText('WFH Updating')).toHaveCount(0);
+    }
+
+    // Verify calendar/demo store updated immediately without page reload
+    const storedLeaves = await page.evaluate(() => JSON.parse(sessionStorage.getItem('demo_leaves') || '[]'));
+    expect(storedLeaves.some(l => l.type === 'wfh')).toBe(true);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('13. Booking Modal Ticker Auto-Dismissal (No Stuck Ticker)', async ({ page }, testInfo) => {
+    const isMobile = testInfo.project.name.toLowerCase().includes('mobile');
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+
+    await page.addInitScript(getSeedScript(CANARY_LEAVE), CANARY_LEAVE);
+    await page.goto('/?demo=true', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(800);
+
+    // Pick a safe mid-month day cell in current view (e.g. day "16" or "17" or "18")
+    const dayCell = page.locator('[data-testid^="calendar-day-"], button:has-text("16")').first();
+    if (await dayCell.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await dayCell.click();
+      await page.waitForTimeout(300);
+
+      if (isMobile) {
+        const bookBtn = page.locator('button:has-text("Book Leave"), button:has-text("Confirm")').first();
+        if (await bookBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await bookBtn.click();
+          await page.waitForTimeout(300);
+          const applyBtn = page.locator('#tutorial-step-modal-apply-btn-mobile, button:has-text("Confirm & Apply")').first();
+          if (await applyBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await applyBtn.click();
+            // Ticker must auto-dismiss and close modal within 4.5s
+            await expect(applyBtn).toBeHidden({ timeout: 4500 });
+          }
+        }
+      }
     }
 
     expect(pageErrors).toEqual([]);

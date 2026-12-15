@@ -126,6 +126,7 @@ const AppleBalanceTicker = ({
 
   // Adaptive ticker countdown sequence (runs once per mount)
   useEffect(() => {
+    hasCompletedRef.current = false;
     const startVal = frozenRef.current.initial;
     const endVal = frozenRef.current.target;
     const totalVal = frozenRef.current.total;
@@ -189,8 +190,12 @@ const AppleBalanceTicker = ({
       }, stepDuration);
     }, 280);
 
+    // Hard safety guard so the ticker can never stall open in any modal
+    const safetyTimer = setTimeout(triggerComplete, Math.max(2400, autoDismissMs + 1500));
+
     return () => {
       clearTimeout(startDelay);
+      clearTimeout(safetyTimer);
       if (timerRef.current) clearInterval(timerRef.current);
       if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
     };

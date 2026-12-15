@@ -7,7 +7,8 @@ import {
 import { extractHolidaysFromFile } from '../services/holidayExtractionService';
 import { defaultPublicHolidays, saveStoredHolidays, getStoredHolidays, deduplicateHolidays } from '../data/holidays';
 import { getStoredGeminiApiKey, setStoredGeminiApiKey, hasGeminiApiKey } from '../services/aiAssistantService';
-import SegmentedPolicyTabs from './SegmentedPolicyTabs';
+import SegmentedPolicyTabs, { tabSlideVariants, useTabDirection } from './SegmentedPolicyTabs';
+import ScrollFadeContainer from './ScrollFadeContainer';
 
 const MONTH_SHORT_NAMES = [
   'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 
@@ -44,6 +45,7 @@ export default function HolidayManager({
 }) {
   const effectiveDefaultYear = selectedYear || currentCalendarYear || new Date().getFullYear();
   const [holidayYear, setHolidayYear] = useState(effectiveDefaultYear);
+  const holidayYearDir = useTabDirection(holidayYear, availableYears);
 
   useEffect(() => {
     if (selectedYear && selectedYear !== holidayYear) {
@@ -158,6 +160,17 @@ export default function HolidayManager({
 
   // Mobile Segmented Tab ('list' | 'calendar')
   const [mobileTab, setMobileTab] = useState('list');
+  const mobileTabDir = useTabDirection(mobileTab, ['list', 'calendar']);
+  const [isMobileLayout, setIsMobileLayout] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => setIsMobileLayout(e.matches);
+    setIsMobileLayout(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Notify parent on change & persist to localStorage and Supabase
   const updateHolidays = (newList) => {
@@ -656,13 +669,18 @@ export default function HolidayManager({
         transition={{ layout: { duration: 0.28, ease: [0.32, 0.72, 0, 1] } }}
         className="flex flex-col md:grid md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-3 sm:gap-4 items-stretch flex-1 min-h-0 overflow-hidden relative"
       >
-        
+        <AnimatePresence mode="wait" custom={mobileTabDir} initial={false}>
         {/* LEFT PANEL: Holiday List */}
-        <div className={`md:col-span-5 lg:col-span-5 flex-col gap-2 relative flex-1 w-full h-full min-h-0 overflow-hidden ${
-          mobileTab === 'calendar' 
-            ? 'hidden md:flex' 
-            : 'flex animate-in fade-in-50 slide-in-from-left-2 duration-200'
-        }`}>
+        {(!isMobileLayout || mobileTab === 'list') && (
+        <motion.div
+          key="holiday-list-panel"
+          custom={mobileTabDir}
+          variants={isMobileLayout ? tabSlideVariants : undefined}
+          initial={isMobileLayout ? 'enter' : false}
+          animate={isMobileLayout ? 'center' : undefined}
+          exit={isMobileLayout ? 'exit' : undefined}
+          className="md:col-span-5 lg:col-span-5 flex flex-col gap-2 relative flex-1 w-full h-full min-h-0 overflow-hidden"
+        >
           
           {/* Search Input Box & Year Switcher */}
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -711,8 +729,22 @@ export default function HolidayManager({
               ))}
             </div>
           ) : (
-            /* Regular Holiday List Scroll Container - Flexes cleanly so bottom CTAs stay visible */
-            <div className="flex-1 min-h-0 overflow-y-auto px-1 py-1 pb-16 flex flex-col gap-1.5 rounded-xl no-scrollbar overscroll-contain">
+            /* Regular Holiday List Scroll Container - Expands/contracts to fill available modal height */
+            <ScrollFadeContainer
+              bottomFadeClass="h-24"
+              topFadeClass="h-6"
+              className="flex-1 min-h-0 overflow-y-auto px-1 py-1 pb-16 flex flex-col gap-1 rounded-xl no-scrollbar overscroll-contain"
+            >
+              <AnimatePresence mode="wait" custom={holidayYearDir} initial={false}>
+                <motion.div
+                  key={`year-list-${holidayYear}`}
+                  custom={holidayYearDir}
+                  variants={tabSlideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="flex flex-col gap-1"
+                >
               {filteredList.length === 0 ? (
                 <div className="p-6 text-center bg-card/40 border border-border/60 rounded-xl text-muted-foreground text-xs flex flex-col items-center justify-center gap-1.5 my-auto">
                   <CalendarIcon className="w-5 h-5 text-muted-foreground/40" />
@@ -736,12 +768,14 @@ export default function HolidayManager({
                         jumpToDate(item.date);
                       }}
                       onMouseLeave={() => setHoveredDate(null)}
-                      className={`rounded-xl transition-all group ${
-                        isEditing ? 'p-2.5 bg-card border border-purple-500/50 shadow-md' : 'py-1.5 px-2.5 border shadow-2xs'
+                      className={`rounded-lg transition-all group ${
+                        isEditing ? 'p-2.5 bg-card border border-purple-500/50 shadow-md' : 'py-1 px-2 border shadow-2xs'
                       } ${
-                        !isEditing && isHovered
-                          ? 'border-purple-400 bg-purple-500/10 dark:bg-purple-950/40 shadow-[0_0_12px_rgba(168,85,247,0.3)] ring-1 ring-purple-400/50 scale-[1.01]'
-                          : !isEditing ? 'bg-card border-border/70 hover:border-purple-500/40' : ''
+                        !isEditing && (editingId !== null || showAddForm)
+                          ? 'bg-card border-border/70 opacity-40 pointer-events-none select-none'
+                          : !isEditing && isHovered
+                            ? 'border-purple-400 bg-purple-500/10 dark:bg-purple-950/40 shadow-[0_0_12px_rgba(168,85,247,0.3)] ring-1 ring-purple-400/50 scale-[1.01]'
+                            : !isEditing ? 'bg-card border-border/70 hover:border-purple-500/40' : ''
                       }`}
                     >
                       {/* EDIT MODE */}
@@ -841,11 +875,26 @@ export default function HolidayManager({
                   );
                 })
               )}
-            </div>
+                </motion.div>
+              </AnimatePresence>
+            </ScrollFadeContainer>
           )}
 
-          {/* FLOATING BOTTOM "+ ADD HOLIDAY" BUTTON WITH SUBTLE GRADIENT FADE */}
-          <div className="absolute bottom-0 left-0 right-0 p-2 pt-6 bg-gradient-to-t from-card via-card/90 dark:from-[#0b0b0d] dark:via-[#0b0b0d]/90 to-transparent pointer-events-auto z-10">
+          {/* FLOATING BOTTOM "+ ADD HOLIDAY" BUTTON WITH PROGRESSIVE BLUR & GRADIENT FADE */}
+          <div className="absolute bottom-0 left-0 right-0 p-2 pt-12 pointer-events-auto z-10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 backdrop-blur-[3px]"
+              style={{
+                maskImage: 'linear-gradient(to bottom, transparent 0%, black 55%, black 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 55%, black 100%)'
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-card via-card/90 dark:from-[#0b0b0d] dark:via-[#0b0b0d]/90 to-transparent"
+            />
+            <div className="relative z-10">
             <AnimatePresence mode="wait">
               {!isUploading && !showAddForm ? (
                 <motion.button
@@ -854,9 +903,9 @@ export default function HolidayManager({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96 }}
                   onClick={() => setShowAddForm(true)}
-                  className="w-full py-2 px-3 bg-purple-500/15 dark:bg-purple-600/25 hover:bg-purple-500/25 text-purple-700 dark:text-purple-300 border border-purple-500/30 dark:border-purple-500/40 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 group backdrop-blur-xs"
+                  className="w-full py-2 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 group backdrop-blur-xs"
                 >
-                  <Plus className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 group-hover:rotate-90 transition-transform" />
+                  <Plus className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground group-hover:rotate-90 transition-all" />
                   <span>Add Holiday</span>
                 </motion.button>
               ) : !isUploading && showAddForm ? (
@@ -925,16 +974,23 @@ export default function HolidayManager({
                 </motion.form>
               ) : null}
             </AnimatePresence>
+            </div>
           </div>
 
-        </div>
+        </motion.div>
+        )}
 
         {/* RIGHT PANEL: Calendar */}
-        <div className={`md:col-span-7 lg:col-span-7 bg-card dark:bg-[#0b0b0d] border border-border/80 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl flex-col justify-between gap-2 sm:gap-3 flex-1 w-full h-full min-h-0 overflow-y-auto sm:overflow-hidden ${
-          mobileTab === 'list' 
-            ? 'hidden md:flex' 
-            : 'flex animate-in fade-in-50 slide-in-from-right-2 duration-200'
-        }`}>
+        {(!isMobileLayout || mobileTab === 'calendar') && (
+        <motion.div
+          key="holiday-calendar-panel"
+          custom={mobileTabDir}
+          variants={isMobileLayout ? tabSlideVariants : undefined}
+          initial={isMobileLayout ? 'enter' : false}
+          animate={isMobileLayout ? 'center' : undefined}
+          exit={isMobileLayout ? 'exit' : undefined}
+          className="md:col-span-7 lg:col-span-7 bg-card dark:bg-[#0b0b0d] border border-border/80 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl flex flex-col justify-between gap-2 sm:gap-3 flex-1 w-full h-full min-h-0 overflow-y-auto sm:overflow-hidden"
+        >
           
           <div className="flex flex-col gap-1.5 flex-shrink-0">
             {/* Calendar Header */}
@@ -1261,7 +1317,9 @@ export default function HolidayManager({
               )}
             </div>
           </div>
-        </div>
+        </motion.div>
+        )}
+        </AnimatePresence>
 
       </motion.div>
 
@@ -1270,7 +1328,7 @@ export default function HolidayManager({
         <button
           onClick={() => setShowApiKeyModal(true)}
           title="Configure API Key"
-          className="p-2.5 bg-purple-500/10 dark:bg-purple-500/20 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 rounded-2xl transition-all cursor-pointer flex-shrink-0"
+          className="p-2.5 bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border rounded-2xl transition-all cursor-pointer flex-shrink-0"
         >
           <Key className="w-4 h-4" />
         </button>

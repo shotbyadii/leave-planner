@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, Minus, Palette, Shield, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Plus, Minus, Palette, Shield, ChevronDown, ChevronUp, Edit3, Check } from 'lucide-react';
 import { COLOR_PALETTE, SELECTABLE_LEAVE_PALETTE } from '../utils/colorUtils';
 import { hapticSelectionTick, hapticLight } from '../utils/haptics';
 import ConsecutiveLimitControl from './ConsecutiveLimitControl';
@@ -21,7 +21,11 @@ const AppleWheelPicker = ({
   maxConsecutive = null,
   onMaxConsecutiveChange = null,
   requiresNote = false,
-  onRequiresNoteChange = null
+  onRequiresNoteChange = null,
+  collapsible = false,
+  isExpanded: controlledIsExpanded,
+  onToggleExpand = null,
+  dimmed = false
 }) => {
   const scrollRef = useRef(null);
   const isScrollingRef = useRef(false);
@@ -31,20 +35,22 @@ const AppleWheelPicker = ({
 
   const numbers = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   const [internalValue, setInternalValue] = useState(value);
+  const [localIsExpanded, setLocalIsExpanded] = useState(!collapsible);
+  const isExpanded = controlledIsExpanded !== undefined ? controlledIsExpanded : localIsExpanded;
   const [showColors, setShowColors] = useState(false);
   const [showRules, setShowRules] = useState(false);
 
-  // Sync internal value with prop when not actively scrolling
+  // Sync internal value with prop when not actively scrolling or when expanded
   useEffect(() => {
     setInternalValue(value);
     lastHapticValueRef.current = value;
-    if (scrollRef.current && !isScrollingRef.current) {
+    if (isExpanded && scrollRef.current && !isScrollingRef.current) {
       const selectedIndex = numbers.indexOf(value);
       if (selectedIndex !== -1) {
         scrollRef.current.scrollTop = selectedIndex * itemHeight;
       }
     }
-  }, [value, min, max]);
+  }, [value, min, max, isExpanded]);
 
   // Initial position sync on mount
   useEffect(() => {
@@ -122,15 +128,20 @@ const AppleWheelPicker = ({
   const currentColorObj = SELECTABLE_LEAVE_PALETTE.find(c => c.id === color) || SELECTABLE_LEAVE_PALETTE[0];
 
   return (
-    <div className="flex flex-col gap-2.5 bg-card/80 border border-border/80 rounded-2xl p-3.5 shadow-apple-sm flex-1 min-w-[140px]">
+    <div className={`flex flex-col bg-card/80 border border-border/80 rounded-2xl p-3.5 shadow-apple-sm flex-1 min-w-[140px] transition-opacity duration-200 ${dimmed ? 'opacity-40 pointer-events-none select-none' : ''}`}>
       
-      {/* Header Badge + Collapsible Color Trigger + Remove */}
+      {/* Header Badge + Summary / Edit Toggle + Collapsible Color Trigger + Remove */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className={`text-[10px] font-black uppercase tracking-wider font-mono px-2 py-0.5 rounded-md border ${currentColor.badge}`}>
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <span className={`text-[10px] font-black uppercase tracking-wider font-mono px-2 py-0.5 rounded-md border flex-shrink-0 ${currentColor.badge}`}>
             {displayShortform}
           </span>
-          {onColorChange && (
+          {collapsible && !isExpanded && (
+            <span className="text-xs font-bold text-foreground truncate">
+              {customName || label}
+            </span>
+          )}
+          {onColorChange && (!collapsible || isExpanded) && (
             <button
               type="button"
               onClick={() => {
@@ -149,20 +160,61 @@ const AppleWheelPicker = ({
             </button>
           )}
         </div>
-        {onRemove && (
-          <button
-            type="button"
-            onClick={() => {
-              hapticLight();
-              onRemove();
-            }}
-            className="w-5 h-5 rounded-full bg-muted/60 hover:bg-red-500/10 text-muted-foreground hover:text-red-500 flex items-center justify-center transition-colors cursor-pointer border border-border/40"
-            title="Remove category"
-          >
-            <X size={12} strokeWidth={2.5} />
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {collapsible && (
+            <button
+              type="button"
+              disabled={dimmed}
+              onClick={() => {
+                if (dimmed) return;
+                hapticLight();
+                if (onToggleExpand) {
+                  onToggleExpand();
+                } else {
+                  setLocalIsExpanded((prev) => !prev);
+                }
+              }}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                isExpanded
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-muted/50 hover:bg-muted text-foreground border-border/70'
+              }`}
+              title={isExpanded ? 'Done editing' : 'Edit quota & rules'}
+            >
+              {!isExpanded && (
+                <span>{internalValue} {internalValue === 1 && unit === 'days' ? 'day' : unit}</span>
+              )}
+              {isExpanded ? <Check size={12} strokeWidth={2.5} /> : <Edit3 size={11} className="text-muted-foreground" />}
+            </button>
+          )}
+          {onRemove && (
+            <button
+              type="button"
+              onClick={() => {
+                hapticLight();
+                onRemove();
+              }}
+              className="w-5 h-5 rounded-full bg-muted/60 hover:bg-red-500/10 text-muted-foreground hover:text-red-500 flex items-center justify-center transition-colors cursor-pointer border border-border/40"
+              title="Remove category"
+            >
+              <X size={12} strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Collapsible Body (always expanded when collapsible=false) */}
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.div
+            key="wheel-picker-body"
+            initial={collapsible ? { opacity: 0, height: 0 } : false}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col gap-2.5 pt-2.5">
 
       {/* Animated Collapsible Color Swatches */}
       <AnimatePresence initial={false}>
@@ -358,6 +410,10 @@ const AppleWheelPicker = ({
           </AnimatePresence>
         </div>
       )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

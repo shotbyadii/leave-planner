@@ -1,8 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, X, Camera, CheckCircle2, Play, RotateCw, User, Save } from 'lucide-react';
+import { ChevronLeft, X, Camera, CheckCircle2, Play, RotateCw, User, Save, Check } from 'lucide-react';
 import CompanyInput from '../CompanyInput';
 import { getShortform, getLeaveColor } from '../../utils/colorUtils';
+import ScrollFadeContainer from '../ScrollFadeContainer';
 
 export default function MobileProfileSheet({
   onClose,
@@ -24,6 +25,7 @@ export default function MobileProfileSheet({
   const [mobileFormCompany, setMobileFormCompany] = useState(companyName);
   const [mobileFormAvatar, setMobileFormAvatar] = useState(avatarUrl);
   const [mobileToast, setMobileToast] = useState('');
+  const [mobileSaveSuccess, setMobileSaveSuccess] = useState(false);
   const mobileAvatarFileRef = useRef(null);
 
   const handleMobileAvatarUpload = (e) => {
@@ -47,7 +49,7 @@ export default function MobileProfileSheet({
       exit={{ opacity: 0, y: 12 }} 
       transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }} 
       style={{ transformOrigin: 'bottom center' }}
-      className="flex flex-col flex-1 min-h-0 overflow-hidden origin-bottom"
+      className="flex flex-col min-h-0 overflow-hidden origin-bottom"
     >
       {/* Pinned Header */}
       <div className="flex items-center justify-between px-4 pt-1 pb-2 border-b border-border flex-shrink-0">
@@ -69,7 +71,7 @@ export default function MobileProfileSheet({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-4 no-scrollbar overscroll-contain">
+      <ScrollFadeContainer className="flex-1 min-h-0 overflow-y-auto px-4 py-3 pb-6 flex flex-col gap-4 no-scrollbar overscroll-contain">
         {/* Profile Card */}
         <div className="flex flex-col items-center text-center p-5 bg-muted/30 border border-border/80 rounded-2xl relative">
           <div className="relative mb-2">
@@ -131,29 +133,6 @@ export default function MobileProfileSheet({
           </div>
         </div>
 
-        {/* Quotas Summary Grid */}
-        <div className="flex flex-col gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground font-mono">Annual Quotas</span>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="p-2.5 bg-card border border-border rounded-xl flex justify-between items-center">
-              <span className={`text-xs font-bold font-mono ${getLeaveColor(leaveColors.pl || 'blue').text}`}>{getShortform(leaveNames.pl, 'PL')}</span>
-              <span className="text-sm font-black font-mono">{leaves.pl?.total ?? 15} d</span>
-            </div>
-            <div className="p-2.5 bg-card border border-border rounded-xl flex justify-between items-center">
-              <span className={`text-xs font-bold font-mono ${getLeaveColor(leaveColors.el || 'orange').text}`}>{getShortform(leaveNames.el, 'EL')}</span>
-              <span className="text-sm font-black font-mono">{leaves.el?.total ?? 10} d</span>
-            </div>
-            <div className="p-2.5 bg-card border border-border rounded-xl flex justify-between items-center">
-              <span className={`text-xs font-bold font-mono ${getLeaveColor(leaveColors.rh || 'green').text}`}>{getShortform(leaveNames.rh, 'RH')}</span>
-              <span className="text-sm font-black font-mono">{leaves.rh?.total ?? 1} d</span>
-            </div>
-            <div className="p-2.5 bg-card border border-border rounded-xl flex justify-between items-center">
-              <span className={`text-xs font-bold font-mono ${getLeaveColor(leaveColors.wfh || 'cyan').text}`}>{getShortform(leaveNames.wfh, 'WFH')}</span>
-              <span className="text-sm font-black font-mono">{parseInt(localStorage.getItem('quota_wfh')||'10', 10)} /mo</span>
-            </div>
-          </div>
-        </div>
-
         {/* Secondary Actions */}
         <div className="flex flex-col gap-2">
           <button 
@@ -195,7 +174,7 @@ export default function MobileProfileSheet({
             {mobileToast}
           </div>
         )}
-      </div>
+      </ScrollFadeContainer>
 
       {/* Pinned Footer Action */}
       <div className="px-4 pt-2 pb-3 border-t border-border bg-card/95 backdrop-blur-md flex-shrink-0">
@@ -209,15 +188,34 @@ export default function MobileProfileSheet({
                 avatarUrl: mobileFormAvatar 
               });
             }
-            setMobileToast('Profile Saved!');
+            setMobileSaveSuccess(true);
             setTimeout(() => {
-              setMobileToast('');
+              setMobileSaveSuccess(false);
               onBack();
-            }, 500);
+            }, 450);
           }}
-          className="w-full py-3 bg-primary text-primary-foreground text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+          className={`w-full py-3 text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition-colors duration-200 cursor-pointer ${
+            mobileSaveSuccess
+              ? 'bg-emerald-600 text-white shadow-emerald-600/25'
+              : 'bg-primary text-primary-foreground'
+          }`}
         >
-          <Save size={14} /> Save Profile Changes
+          {mobileSaveSuccess ? (
+            <motion.span
+              key="profile-saved-check"
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+              className="inline-flex items-center gap-1.5"
+            >
+              <Check size={14} strokeWidth={3} />
+              <span>Saved</span>
+            </motion.span>
+          ) : (
+            <>
+              <Save size={14} /> Save Profile Changes
+            </>
+          )}
         </button>
       </div>
     </motion.div>

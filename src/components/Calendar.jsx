@@ -55,6 +55,15 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
     prevMonthRef.current = focusedMonth;
   }
   const monthDirection = directionRef.current;
+  const prevYearRef = useRef(year);
+  const yearDirectionRef = useRef(1);
+  const yearChangedThisRender = prevYearRef.current !== year;
+  if (yearChangedThisRender) {
+    yearDirectionRef.current = year > prevYearRef.current ? 1 : -1;
+    prevYearRef.current = year;
+  }
+  const yearDirection = yearDirectionRef.current;
+  const activeSlideDirection = yearChangedThisRender ? yearDirection : monthDirection;
   const touchStartXRef = useRef(null);
   const touchStartYRef = useRef(null);
 
@@ -489,10 +498,10 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
         <div className={`flex justify-between items-center ${isLarge ? 'mb-4' : (isMini ? 'mb-2' : 'mb-4')}`}>
           <div className="flex items-center gap-2 overflow-hidden">
             {isLarge ? (
-              <AnimatePresence mode="popLayout" initial={false} custom={monthDirection}>
+              <AnimatePresence mode="popLayout" initial={false} custom={activeSlideDirection}>
                 <motion.h3
-                  key={`focused-title-${monthIndex}`}
-                  custom={monthDirection}
+                  key={`focused-title-${year}-${monthIndex}`}
+                  custom={activeSlideDirection}
                   variants={monthTitleVariants}
                   initial="enter"
                   animate="center"
@@ -564,10 +573,10 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
 
         {isLarge ? (
           <div className="relative overflow-hidden flex-1 flex flex-col">
-            <AnimatePresence mode="popLayout" initial={false} custom={monthDirection}>
+            <AnimatePresence mode="popLayout" initial={false} custom={activeSlideDirection}>
               <motion.div
-                key={`focused-body-${monthIndex}`}
-                custom={monthDirection}
+                key={`focused-body-${year}-${monthIndex}`}
+                custom={activeSlideDirection}
                 variants={monthBodyVariants}
                 initial="enter"
                 animate="center"
@@ -684,9 +693,19 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
                 className="w-full"
               >
                 {viewMode === 'yearly' ? (
-                  <div className="grid grid-cols-3 md:grid-cols-2 gap-2 p-1 pb-6">
-                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].sort((a,b) => isMonthPast(a) === isMonthPast(b) ? a-b : (isMonthPast(a) ? 1 : -1)).map(m => renderMonth(m, false, false, isMonthPast(m), "cursor-pointer hover:opacity-90", () => { setFocusedMonth(m); setViewMode('monthly'); if (onAdvanceTutorial) onAdvanceTutorial(); }))}
-                  </div>
+                  <AnimatePresence mode="wait" custom={yearDirection} initial={false}>
+                    <motion.div
+                      key={`mobile-yearly-${year}`}
+                      custom={yearDirection}
+                      initial={{ opacity: 0, x: yearDirection * 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: yearDirection * -24 }}
+                      transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+                      className="grid grid-cols-3 md:grid-cols-2 gap-2 p-1 pb-6"
+                    >
+                      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].sort((a,b) => isMonthPast(a) === isMonthPast(b) ? a-b : (isMonthPast(a) ? 1 : -1)).map(m => renderMonth(m, false, false, isMonthPast(m), "cursor-pointer hover:opacity-90", () => { setFocusedMonth(m); setViewMode('monthly'); if (onAdvanceTutorial) onAdvanceTutorial(); }))}
+                    </motion.div>
+                  </AnimatePresence>
                 ) : (
                   <div className="flex flex-col gap-4 items-start p-1 w-full">
                     <div className="w-full">{renderMonth(focusedMonth, true)}</div>
@@ -698,14 +717,19 @@ const Calendar = ({ holidays, bookedDates, setBookedDates, leaves, setLeaves, lo
         ) : (
           <div className={`w-full ${viewMode === 'monthly' ? 'flex-1 min-h-0' : 'overflow-visible'}`}>
             {viewMode === 'yearly' ? (
-              <motion.div 
-                initial={{ opacity: 0.9, scale: 0.99 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2 md:gap-6 items-stretch p-2 pb-6 overflow-visible"
-              >
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].sort((a,b) => isMonthPast(a) === isMonthPast(b) ? a-b : (isMonthPast(a) ? 1 : -1)).map(m => renderMonth(m, false, false, isMonthPast(m), "cursor-pointer hover:opacity-90", () => { if (onClearAiPreview) onClearAiPreview(); setFocusedMonth(m); setViewMode('monthly'); if (onAdvanceTutorial) onAdvanceTutorial(); }))}
-              </motion.div>
+              <AnimatePresence mode="wait" custom={yearDirection} initial={false}>
+                <motion.div
+                  key={`desktop-yearly-${year}`}
+                  custom={yearDirection}
+                  initial={{ opacity: 0, x: yearDirection * 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: yearDirection * -24 }}
+                  transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                  className="grid grid-cols-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2 md:gap-6 items-stretch p-2 pb-6 overflow-visible"
+                >
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].sort((a,b) => isMonthPast(a) === isMonthPast(b) ? a-b : (isMonthPast(a) ? 1 : -1)).map(m => renderMonth(m, false, false, isMonthPast(m), "cursor-pointer hover:opacity-90", () => { if (onClearAiPreview) onClearAiPreview(); setFocusedMonth(m); setViewMode('monthly'); if (onAdvanceTutorial) onAdvanceTutorial(); }))}
+                </motion.div>
+              </AnimatePresence>
             ) : (
               <div className="flex flex-col md:flex-row gap-6 items-start h-full min-h-0 p-1 overflow-hidden">
                 {/* Main Focused Month Card */}

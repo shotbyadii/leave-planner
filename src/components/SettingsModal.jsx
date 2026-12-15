@@ -8,6 +8,7 @@ import {
   Plus, ChevronDown, ChevronUp, Shield, Info, Check, Edit3, Heart, Moon, Umbrella, Baby, BookOpen, HandHeart, Activity, Search
 } from 'lucide-react';
 import { AiProviderLogo } from './AiProviderLogo';
+import ScrollFadeContainer from './ScrollFadeContainer';
 import AppleWheelPicker from './AppleWheelPicker';
 import CompanyInput from './CompanyInput';
 import HolidayManager from './HolidayManager';
@@ -448,14 +449,14 @@ const SettingsModal = ({
   const handleSave = async () => {
     let finalModel = selectedModel;
 
-    // If an API key (or local endpoint) is configured and hasn't been verified yet, test before closing
-    const keyChangedOrUnverified = hasActiveKeyInput && (
-      !testGeminiResult?.success ||
+    // Only test connection when the user actually changed the API key, provider, or custom endpoint
+    const keyChanged = hasActiveKeyInput && (
       geminiKey.trim() !== getStoredGeminiApiKey() ||
-      aiProvider !== getStoredAiProvider()
+      aiProvider !== getStoredAiProvider() ||
+      customBaseUrl.trim() !== getStoredCustomBaseUrl()
     );
 
-    if (keyChangedOrUnverified) {
+    if (keyChanged) {
       setTestingGemini(true);
       setTestGeminiResult(null);
       try {
@@ -674,10 +675,10 @@ const SettingsModal = ({
             <nav className="flex flex-row md:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
               {[
                 { id: 'profile', label: 'Account & Profile', icon: User, color: 'text-primary' },
-                { id: 'ai', label: 'Calendar Assistant', icon: Sparkles, color: 'text-purple-500' },
+                { id: 'ai', label: 'AI Integration', icon: Sparkles, color: 'text-purple-500' },
                 { id: 'holidays', label: 'Public Holidays', icon: Clock, color: 'text-amber-500' },
                 { id: 'quotas', label: 'Quotas & Themes', icon: SlidersHorizontal, color: 'text-cyan-500' },
-                { id: 'backup', label: 'Data & Backups', icon: FileText, color: 'text-blue-500' }
+                { id: 'backup', label: 'Data & Alerts', icon: FileText, color: 'text-blue-500' }
               ].map((tab) => {
                 const IconComp = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -747,17 +748,17 @@ const SettingsModal = ({
             <div>
               <h3 className="text-base font-black text-foreground uppercase tracking-tight font-mono">
                 {activeTab === 'profile' && 'Account & Profile Settings'}
-                {activeTab === 'ai' && 'Calendar Assistant & API'}
+                {activeTab === 'ai' && 'AI Integration & API'}
                 {activeTab === 'holidays' && 'Company Public Holidays'}
                 {activeTab === 'quotas' && 'Leave Quotas & Theme Palette'}
-                {activeTab === 'backup' && 'Data Restore & JSON Backups'}
+                {activeTab === 'backup' && 'Data, Backups & Alerts'}
               </h3>
               <p className="text-[11px] text-muted-foreground font-medium">
                 {activeTab === 'profile' && 'Customize your display name, company logo, and profile photo'}
                 {activeTab === 'ai' && 'Chat naturally to plan trips, log leaves, and auto-import holiday calendars'}
                 {activeTab === 'holidays' && 'Manage approved company holidays and auto-extract from PDF/Images'}
                 {activeTab === 'quotas' && 'Set annual leave balances, custom category titles & color themes'}
-                {activeTab === 'backup' && 'Export JSON backups, CSV spreadsheets, or restore data'}
+                {activeTab === 'backup' && 'Export JSON/CSV backups, restore data, or manage Web Push alerts'}
               </p>
             </div>
 
@@ -767,14 +768,11 @@ const SettingsModal = ({
           </div>
 
           {/* Scrollable Content */}
-          <div className={`p-5 flex-1 flex flex-col min-h-0 no-scrollbar ${activeTab === 'holidays' ? 'overflow-hidden' : 'overflow-y-auto gap-5'}`}>
+          <ScrollFadeContainer
+            disabled={activeTab === 'holidays'}
+            className={`p-5 flex-1 flex flex-col min-h-0 no-scrollbar ${activeTab === 'holidays' ? 'overflow-hidden' : 'overflow-y-auto gap-5'}`}
+          >
             
-            {savedSuccess && (
-              <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 animate-in fade-in zoom-in-95 duration-200 flex-shrink-0">
-                <CheckCircle2 size={16} /> Settings Saved Successfully!
-              </div>
-            )}
-
             {/* TAB CONTENT SWITCHER WITH ANIMATEPRESENCE */}
             <AnimatePresence mode="wait">
               {activeTab === 'holidays' && (
@@ -1646,79 +1644,6 @@ const SettingsModal = ({
                       </button>
                     </div>
                   </div>
-
-                  {/* Web Push Background Notifications Card */}
-                  <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div className="flex flex-col">
-                      <span className="text-xs font-black uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
-                        <Bell size={14} className="text-purple-500" /> Web Push Background Notifications
-                      </span>
-                      <span className="text-[11px] text-muted-foreground font-medium mt-0.5">
-                        Receive attendance reminders on iOS, Android & desktop even when Leave Planner is closed
-                      </span>
-                      {testPushStatus && (
-                        <span className="text-[10px] font-mono text-purple-500 dark:text-purple-400 mt-1 font-semibold">
-                          {testPushStatus}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
-                      {pushSubscribed ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              setTestPushStatus('Sending test push...');
-                              const res = await triggerTestWebPush();
-                              if (res && res.success) {
-                                setTestPushStatus('Test notification sent!');
-                              } else {
-                                setTestPushStatus(res?.message || 'Failed to dispatch test push');
-                              }
-                              setTimeout(() => setTestPushStatus(''), 4000);
-                            }}
-                            className="px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 rounded-xl text-xs font-bold transition-all"
-                          >
-                            Send Test
-                          </button>
-                          <button
-                            type="button"
-                            disabled={pushLoading}
-                            onClick={async () => {
-                              setPushLoading(true);
-                              await unsubscribeUserFromPush();
-                              setPushSubscribed(false);
-                              setPushLoading(false);
-                            }}
-                            className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all"
-                          >
-                            Disable
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={pushLoading}
-                          onClick={async () => {
-                            setPushLoading(true);
-                            const res = await subscribeUserToPush();
-                            if (res && res.success) {
-                              setPushSubscribed(true);
-                              setTestPushStatus('Web Push enabled!');
-                            } else {
-                              setTestPushStatus(res?.reason || res?.error || 'Failed to enable');
-                            }
-                            setPushLoading(false);
-                            setTimeout(() => setTestPushStatus(''), 4000);
-                          }}
-                          className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center gap-1.5"
-                        >
-                          {pushLoading ? <Loader2 size={12} className="animate-spin" /> : <Bell size={12} />}
-                          Enable Web Push
-                        </button>
-                      )}
-                    </div>
-                  </div>
                 </motion.div>
               );
             })()}
@@ -2034,6 +1959,79 @@ const SettingsModal = ({
                     </label>
                   </div>
 
+                  {/* Web Push Background Notifications Card */}
+                  <div className="bg-muted/40 border border-border/80 rounded-3xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex flex-col">
+                      <span className="text-xs font-black uppercase tracking-wider text-foreground font-mono flex items-center gap-1.5">
+                        <Bell size={14} className="text-purple-500" /> Web Push Background Alerts
+                      </span>
+                      <span className="text-[11px] text-muted-foreground font-medium mt-0.5">
+                        Receive attendance reminders on iOS, Android &amp; desktop even when Leave Vault is closed
+                      </span>
+                      {testPushStatus && (
+                        <span className="text-[10px] font-mono text-purple-500 dark:text-purple-400 mt-1 font-semibold">
+                          {testPushStatus}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 self-end sm:self-auto flex-shrink-0">
+                      {pushSubscribed ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setTestPushStatus('Sending test push...');
+                              const res = await triggerTestWebPush();
+                              if (res && res.success) {
+                                setTestPushStatus('Test notification sent!');
+                              } else {
+                                setTestPushStatus(res?.message || 'Failed to dispatch test push');
+                              }
+                              setTimeout(() => setTestPushStatus(''), 4000);
+                            }}
+                            className="px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                          >
+                            Send Test
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pushLoading}
+                            onClick={async () => {
+                              setPushLoading(true);
+                              await unsubscribeUserFromPush();
+                              setPushSubscribed(false);
+                              setPushLoading(false);
+                            }}
+                            className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/20 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                          >
+                            Disable
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={pushLoading}
+                          onClick={async () => {
+                            setPushLoading(true);
+                            const res = await subscribeUserToPush();
+                            if (res && res.success) {
+                              setPushSubscribed(true);
+                              setTestPushStatus('Web Push enabled!');
+                            } else {
+                              setTestPushStatus(res?.reason || res?.error || 'Failed to enable');
+                            }
+                            setPushLoading(false);
+                            setTimeout(() => setTestPushStatus(''), 4000);
+                          }}
+                          className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                        >
+                          {pushLoading ? <Loader2 size={12} className="animate-spin" /> : <Bell size={12} />}
+                          Enable Web Push
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Legal & Compliance Links */}
                   <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-2.5">
                     <span className="text-xs font-black uppercase tracking-wider text-foreground block">Legal &amp; Compliance</span>
@@ -2069,7 +2067,7 @@ const SettingsModal = ({
               )}
             </AnimatePresence>
 
-          </div>
+          </ScrollFadeContainer>
 
           {/* Right Bottom Footer Actions */}
           <div className="p-4 border-t border-border bg-muted/20 flex justify-between items-center gap-3">
@@ -2129,10 +2127,34 @@ const SettingsModal = ({
                   type="button"
                   onClick={handleSave}
                   disabled={testingGemini}
-                  className="px-6 py-2.5 bg-primary text-primary-foreground font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 transition-all ml-auto cursor-pointer"
+                  className={`px-6 py-2.5 font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 transition-colors duration-200 ml-auto cursor-pointer ${
+                    savedSuccess
+                      ? 'bg-emerald-600 text-white shadow-emerald-600/25'
+                      : 'bg-primary text-primary-foreground shadow-primary/20'
+                  }`}
                 >
-                  {testingGemini ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  {testingGemini ? 'Testing Key...' : 'Save Changes'}
+                  {testingGemini ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Testing Key...</span>
+                    </>
+                  ) : savedSuccess ? (
+                    <motion.span
+                      key="desktop-saved-check"
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                      className="inline-flex items-center gap-1.5"
+                    >
+                      <Check size={14} strokeWidth={3} />
+                      <span>Saved</span>
+                    </motion.span>
+                  ) : (
+                    <>
+                      <Save size={14} />
+                      <span>Save Changes</span>
+                    </>
+                  )}
                 </button>
               </>
             )}

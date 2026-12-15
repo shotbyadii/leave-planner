@@ -89,17 +89,23 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
     const baseCount = Math.max(46, Math.min(160, Math.round(width / 9.5)));
     const FLAKE_COUNT = width < 768 ? Math.round(baseCount * 0.6) : baseCount;
 
-    const createFlake = (randomY = false) => ({
-      x: Math.random() * width,
-      y: randomY ? Math.random() * height : -8 - Math.random() * 40,
-      r: 0.8 + Math.random() * 1.6,
-      vy: 0.5 + Math.random() * 0.85,
-      vx: (Math.random() - 0.5) * 0.28,
-      swayOffset: Math.random() * Math.PI * 2,
-      swaySpeed: 0.012 + Math.random() * 0.018,
-      alpha: 0.34 + Math.random() * 0.52,
-      canSettle: Math.random() < 0.72
-    });
+    const createFlake = (randomY = false) => {
+      const roll = Math.random();
+      const settleTarget = width < 768
+        ? (roll < 0.20 ? 'header' : (roll < 0.85 ? 'dock' : 'none'))
+        : (roll < 0.72 ? 'header' : 'none');
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -8 - Math.random() * 40,
+        r: 0.8 + Math.random() * 1.6,
+        vy: 0.5 + Math.random() * 0.85,
+        vx: (Math.random() - 0.5) * 0.28,
+        swayOffset: Math.random() * Math.PI * 2,
+        swaySpeed: 0.012 + Math.random() * 0.018,
+        alpha: 0.34 + Math.random() * 0.52,
+        settleTarget
+      };
+    };
 
     const flakes = Array.from({ length: FLAKE_COUNT }, () => createFlake(true));
     const scatterBurst = [];
@@ -130,9 +136,9 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('mouseleave', onPointerLeave);
 
-    const depositIntoLayer = (layer, xPos, r, minBin = 0, maxBin = numBins - 1) => {
+    const depositIntoLayer = (layer, xPos, r, minBin = 0, maxBin = numBins - 1, weight = 1) => {
       const bin = Math.max(minBin, Math.min(maxBin, Math.floor(xPos / BIN_SIZE)));
-      const deposit = r * 0.65;
+      const deposit = r * 0.65 * weight;
       layer[bin] = Math.min(MAX_DRIFT_HEIGHT, layer[bin] + deposit);
       if (bin > minBin) layer[bin - 1] = Math.min(MAX_DRIFT_HEIGHT, layer[bin - 1] + deposit * 0.5);
       if (bin < maxBin) layer[bin + 1] = Math.min(MAX_DRIFT_HEIGHT, layer[bin + 1] + deposit * 0.5);
@@ -161,9 +167,13 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
         const distLeft = x - edgeLeft;
         const distRight = edgeRight - x;
         const dist = Math.min(distLeft, distRight);
-        if (dist <= 0) return 0;
-        if (dist < cornerRadius) {
-          return Math.pow(dist / cornerRadius, 0.85);
+        // Feather snow to 0 along the top shoulder before the steep vertical corner drop
+        const minInset = cornerRadius * 0.42;
+        const taperSpan = cornerRadius * 0.78;
+        if (dist <= minInset) return 0;
+        if (dist < minInset + taperSpan) {
+          const t = (dist - minInset) / taperSpan;
+          return t * t * (3 - 2 * t);
         }
         return 1;
       };
@@ -195,7 +205,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
       }
       ctx.closePath();
 
-      const grad = ctx.createLinearGradient(0, baseY - MAX_DRIFT_HEIGHT, 0, baseY + cornerRadius + 1);
+      const grad = ctx.createLinearGradient(0, baseY - MAX_DRIFT_HEIGHT, 0, baseY + 8);
       if (isDark) {
         grad.addColorStop(0, 'rgba(240, 248, 255, 0.78)');
         grad.addColorStop(1, 'rgba(186, 220, 255, 0.25)');
@@ -239,11 +249,12 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
       const headerBaseY = headerRect ? headerRect.bottom : 56;
 
       const dockEl = width < 768 ? document.getElementById('mobile-floating-dock') : null;
-      const dockRect = dockEl ? dockEl.getBoundingClientRect() : null;
+      const rawDockRect = dockEl ? dockEl.getBoundingClientRect() : null;
+      const dockRect = rawDockRect && rawDockRect.height < 160 ? rawDockRect : null;
       const dockCornerRadius = 28;
-      const dockStartX = dockRect ? dockRect.left + 4 : 0;
-      const dockEndX = dockRect ? dockRect.right - 4 : 0;
-      const dockBaseY = dockRect ? dockRect.top : height;
+      const dockStartX = dockRect ? dockRect.left + 12 : 0;
+      const dockEndX = dockRect ? dockRect.right - 12 : 0;
+      const dockBaseY = dockRect ? dockRect.top + 1 : height;
 
       const ptr = pointerRef.current;
       const flakeColor = isDark ? '226, 240, 255' : '100, 128, 165';
@@ -270,7 +281,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
         }
 
         // Collide with topbar bottom
-        if (f.canSettle && headerRect && f.y >= headerBaseY - 2 && f.y <= headerBaseY + 3) {
+        if (f.settleTarget === 'header' && headerRect && f.y >= headerBaseY - 2 && f.y <= headerBaseY + 3) {
           depositIntoLayer(headerSnowLayer, f.x, f.r);
           flakes[i] = createFlake(false);
           continue;
@@ -278,7 +289,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
 
         // Collide with mobile floating dock top edge
         if (
-          f.canSettle &&
+          f.settleTarget === 'dock' &&
           dockRect &&
           f.x >= dockStartX &&
           f.x <= dockEndX &&
@@ -287,7 +298,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
         ) {
           const minDockBin = Math.max(0, Math.floor(dockStartX / BIN_SIZE));
           const maxDockBin = Math.min(numBins - 1, Math.ceil(dockEndX / BIN_SIZE));
-          depositIntoLayer(dockSnowLayer, f.x, f.r, minDockBin, maxDockBin);
+          depositIntoLayer(dockSnowLayer, f.x, f.r, minDockBin, maxDockBin, 2.6);
           flakes[i] = createFlake(false);
           continue;
         }
@@ -387,7 +398,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none z-50"
+      className="fixed inset-0 pointer-events-none z-[55]"
     />
   );
 }

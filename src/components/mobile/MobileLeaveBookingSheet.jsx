@@ -6,6 +6,7 @@ import AppleBalanceTicker from '../AppleBalanceTicker';
 import { getLeaveColor, getLeaveTheme, getShortform } from '../../utils/colorUtils';
 import { isHoliday, isWeekend } from '../../data/holidays';
 import { LOP_CONFIG } from '../../services/leaveConfigService';
+import ScrollFadeContainer from '../ScrollFadeContainer';
 
 export default function MobileLeaveBookingSheet({
   onClose,
@@ -125,10 +126,10 @@ export default function MobileLeaveBookingSheet({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.18 }}
-            className="flex flex-col flex-1 min-h-0 overflow-hidden"
+            className="flex flex-col h-[min(82dvh,calc(100dvh-2.5rem-env(safe-area-inset-bottom,0px)))] min-h-0 overflow-hidden"
           >
             {/* Scrollable Form Body */}
-            <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-4 no-scrollbar overscroll-contain">
+            <ScrollFadeContainer className="flex-1 min-h-0 overflow-y-auto px-5 py-4 pb-6 flex flex-col gap-4 no-scrollbar overscroll-contain">
               <div>
                 <label className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest mb-1.5 block">Plan Name</label>
                 <input
@@ -337,7 +338,7 @@ export default function MobileLeaveBookingSheet({
                   placeholder="Why are you taking leave?"
                 />
               </div>
-            </div>
+            </ScrollFadeContainer>
 
             {/* Pinned Action Footer */}
             <div className="px-5 pt-2.5 pb-3.5 border-t border-border bg-card/95 backdrop-blur-md flex gap-3 flex-shrink-0">
