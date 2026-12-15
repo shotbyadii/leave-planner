@@ -7,30 +7,25 @@
 <br/>
 <br/>
 
-# Leave Planner & Vault
+# Leave Vault (Leave Planner)
 
-### An open-source leave tracking and holiday planning web app.
+### Corporate leave planner, WFH attendance tracker, and holiday optimizer.
 
 <br/>
 
 [![Live Application](https://img.shields.io/badge/Live_App-sba--leaveplanner.vercel.app-10b981?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0d1117)](https://sba-leaveplanner.vercel.app)
-[![Built with Antigravity](https://img.shields.io/badge/Built_with-Google_Antigravity-4285F4?style=for-the-badge&logo=google&logoColor=white&labelColor=0d1117)](https://antigravity.google)
-[![Model: Gemini 3.8 Flash](https://img.shields.io/badge/Model-Gemini_Flash-8b5cf6?style=for-the-badge&logo=googlebard&logoColor=white&labelColor=0d1117)](https://deepmind.google/technologies/gemini/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-a855f7?style=for-the-badge&labelColor=0d1117)](LICENSE)
+[![Release v0.9.6](https://img.shields.io/badge/Release-v0.9.6-3b82f6?style=for-the-badge&labelColor=0d1117)](https://github.com/shotbyadii/leave-planner/releases/tag/v0.9.6)
 [![React 19](https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react&logoColor=black&labelColor=0d1117)](https://react.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_Database-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white&labelColor=0d1117)](https://supabase.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-71717a?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
 <br/>
 
-[**Live Demo**](https://sba-leaveplanner.vercel.app) · [**Features**](#features) · [**How It Was Built**](#how-it-was-built) · [**Design System**](#design-system) · [**Getting Started**](#getting-started) · [**Privacy**](#privacy) · [**License**](#license)
+[**Live App**](https://sba-leaveplanner.vercel.app) · [**Features**](#features) · [**Tech Stack**](#tech-stack) · [**Design System**](#design-system) · [**Getting Started**](#getting-started) · [**Changelog**](CHANGELOG.md) · [**License**](#license)
 
 <br/>
 
 </div>
-
-> [!NOTE]
-> **A Vibe-Coded Experiment**:
-> This project is a vibe-coded experiment created entirely inside **Google Antigravity**, powered by Google's **Gemini models (Gemini 3.8 Flash)**. The application, design system tokens, Supabase database bindings, PWA configuration, and automated tooling were developed iteratively through natural language pair programming.
 
 ---
 
@@ -44,32 +39,31 @@
   <tr>
     <td width="50%" valign="top">
 
-#### 📅 Interactive Calendar & Leave Planning
-- **Click & drag multi-day selection** to quickly schedule trips and time off across months.
-- **Holiday & weekend bridge highlights** showing upcoming long weekends so you can maximize vacation days.
-- **Live balance tracking** for Paid Leave, Casual Leave, Sick Leave, and Restricted Holidays.
-- **Consecutive leave alerts** that give you a heads-up when back-to-back leaves cross threshold limits.
+#### Interactive Calendar & 3-Tier Leave Policy
+- **Multi-day & focused calendar views** with click-and-drag selection and bridge/long-weekend suggestions.
+- **3-Tier Policy engine**: Annual Bank (PL, EL, RH, and custom categories), Remote / WFH monthly allowance, and Special Benefits (e.g., Menstrual Leave) with automatic Loss of Pay (LOP) fallback.
+- **Year-scoped public holidays** with interactive calendar/list management and optional PDF/image schedule extraction.
+- **Consecutive leave alerts** and half-day booking support.
 
-#### ☁️ Accounts & Multi-Device Sync
-- **Supabase Authentication** with support for Email/Password, Google Sign-In, and Magic Links.
-- **Guest Sandbox / Demo Mode**: Explore all features immediately with pre-filled mock data without signing in. One-click reset to start fresh anytime.
-- **Row-Level Security (RLS)** ensuring your saved leave data is strictly private to your account.
-- **Automated email template syncing** with Supabase using the Supabase Management API.
+#### Accounts, Alerts & Multi-Device Sync
+- **Supabase Authentication** supporting Email/Password, Google OAuth, and Magic Links.
+- **WFH Check-in & Web Push Alerts**: Daily attendance prompts, catch-up cards, and background Web Push reminders on desktop and mobile PWA.
+- **Guest Sandbox / Demo Mode**: Explore all features with session-isolated mock data without signing in.
+- **Row-Level Security (RLS)** isolating every user's leave, holiday, and plan records.
 
 </td>
 <td width="50%" valign="top">
 
-#### 🎨 Slate Design Aesthetic
-- **Minimalist dark mode interface** (`#09090b` background, `#121214` cards, `#27272a` borders) with glass backdrops.
-- **Clean typography**: Pairings of Vercel **Geist Sans** for interface labels and **Geist Mono** for dates and numbers.
-- **Smooth animations** powered by Framer Motion, keeping bottom sheets, docks, and modals feeling fluid.
-- **Touch-friendly tumbler pickers** for setting quota numbers quickly on mobile and desktop.
+#### Slate Design System & Mobile Shell
+- **Monochrome Slate interface** with light, dark, and system theme support, paired with **Geist Sans** and **Geist Mono**.
+- **Fluid mobile floating dock** with vertical height-morphing bottom sheets, directional tab transitions, and progressive scroll blurs.
+- **Optional BYOK Assistant**: Connect your own Gemini, OpenAI, Anthropic, or local OpenAI-compatible key for itinerary planning and natural-language leave actions.
 
-#### 📦 Backups, Exports & PWA
-- **JSON vault export & import** to easily backup all your records or transfer them between devices.
-- **CSV export** for downloading spreadsheet-friendly summaries of your leaves.
-- **Installable Progressive Web App (PWA)** that can be added to your home screen on iOS, Android, or desktop.
-- **Account data deletion**: Clean one-click option in settings to erase your account and associated data.
+#### Backups, Exports & Verification
+- **JSON backup & restore** for full account portability across devices.
+- **CSV spreadsheet export** for leave logs, WFH records, and trip plans.
+- **Installable PWA** for iOS, Android, and desktop.
+- **26-test Playwright E2E audit suite** covering Desktop and Mobile parity, balance isolation, and layout stability.
 
 </td>
   </tr>
@@ -77,21 +71,12 @@
 
 ---
 
-## <a id="how-it-was-built"></a>How It Was Built
+## <a id="tech-stack"></a>Tech Stack
 
-```mermaid
-flowchart LR
-    Prompt["💬 Prompts & Iterations"] --> Antigravity["Google Antigravity IDE"]
-    Gemini["⚡ Gemini 3.8 Flash"] --> Antigravity
-    Antigravity --> App["React 19 + Slate UI"]
-    App <--> Supabase["Supabase Cloud (Auth & DB)"]
-    App --> Vercel["Vercel Deployment"]
-```
-
-- **Built with**: Google Antigravity paired with Gemini 3.8 Flash
 - **Frontend**: React 19, Vite 8, Tailwind CSS, Framer Motion, Lucide Icons
-- **Fonts**: `@fontsource/geist-sans` and `@fontsource/geist-mono`
-- **Backend / Database**: Supabase (PostgreSQL, GoTrue Auth, Row-Level Security)
+- **Typography**: `@fontsource/geist-sans` and `@fontsource/geist-mono`
+- **Backend & Auth**: Supabase (PostgreSQL, GoTrue Auth, Row-Level Security, Edge Functions for Web Push)
+- **Testing & QA**: Playwright (`npm run test:audit`)
 - **Hosting**: Vercel
 
 ---
