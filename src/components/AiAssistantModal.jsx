@@ -5,7 +5,7 @@ import {
   Check, ArrowRight, ShieldCheck, Loader2, Bot, User, CornerDownLeft,
   RotateCcw, Compass, MapPin, CheckCircle2, AlertCircle, Trash2, Zap,
   Maximize2, Minimize2, ChevronUp, ChevronDown, Palmtree, Home, Clock,
-  CalendarDays, Flame, Building2, Plus
+  CalendarDays, Flame, Building2, Plus, History
 } from 'lucide-react';
 import { 
   queryGeminiAssistant, 
@@ -20,6 +20,8 @@ import { getBrandTheme, DEFAULT_BRAND_GRADIENT } from '../utils/brandColorExtrac
 import { getLeaveColor } from '../utils/colorUtils';
 import { publicHolidays, isWeekend, isHoliday } from '../data/holidays';
 import AppleBalanceTicker from './AppleBalanceTicker';
+import AssistantChangesTimeline from './AssistantChangesTimeline';
+import { getAssistantChangesLog, recordAssistantChange, clearAssistantChangesLog } from '../utils/assistantChangesLog';
 
 const STARTER_PROMPTS = [
   { label: '⚡ Upcoming long weekend', text: 'When is the next best long weekend bridge to take off?' },
@@ -115,11 +117,19 @@ const AiBridgeStripCard = ({ bridge, onExecute, onPreview, brandTheme, activeTic
       </div>
 
       {/* Action Buttons */}
-      <div className="flex gap-2 pt-1">
+      <motion.div
+        layout="size"
+        transition={{ layout: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+        className="flex gap-2 pt-1 overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="bridge-ticker"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
           >
             <AppleBalanceTicker
@@ -133,22 +143,33 @@ const AiBridgeStripCard = ({ bridge, onExecute, onPreview, brandTheme, activeTic
               actionType={activeTicker.actionType}
               compact={true}
               onComplete={async () => {
-                if (activeTicker?.onDone) await activeTicker.onDone();
-                if (onDismissTicker) onDismissTicker();
+                try {
+                  if (activeTicker?.onDone) await activeTicker.onDone();
+                } finally {
+                  if (onDismissTicker) onDismissTicker();
+                }
               }}
               autoDismissMs={1300}
             />
           </motion.div>
         ) : isApplied ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="bridge-applied"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
           >
             <CheckCircle2 size={13} /> Applied to Calendar
           </motion.div>
         ) : (
-          <button
+          <motion.button
+            key="bridge-cta"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
             type="button"
             onClick={() => onExecute('stage_plan', {
               planName: `${bridge.holidayName || 'Holiday'} Long Weekend`,
@@ -158,12 +179,12 @@ const AiBridgeStripCard = ({ bridge, onExecute, onPreview, brandTheme, activeTic
               dates: bridge.dates || [bridge.startDate],
               leaveDaysCost: bridge.leaveDaysCost || 1
             })}
-            style={brandTheme?.buttonStyle || { backgroundColor: brandTheme?.primary || '#2563EB' }}
-            className="flex-1 py-2 px-3 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition-all cursor-pointer"
+            className="flex-1 py-2 px-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             <CheckCircle2 size={13} /> Apply Bridge to Calendar
-          </button>
+          </motion.button>
         )}
+        </AnimatePresence>
 
         {onPreview && !activeTicker && (
           <button
@@ -174,7 +195,7 @@ const AiBridgeStripCard = ({ bridge, onExecute, onPreview, brandTheme, activeTic
             Preview
           </button>
         )}
-      </div>
+      </motion.div>
     </motion.div>
   );
 };
@@ -232,11 +253,19 @@ const AiBookingPreviewCard = ({ details, onExecute, onPreview, context, brandThe
         </div>
       </div>
 
-      <div className="flex gap-2 pt-1">
+      <motion.div
+        layout="size"
+        transition={{ layout: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+        className="flex gap-2 pt-1 overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="booking-ticker"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
           >
             <AppleBalanceTicker
@@ -250,37 +279,53 @@ const AiBookingPreviewCard = ({ details, onExecute, onPreview, context, brandThe
               actionType={activeTicker.actionType}
               compact={true}
               onComplete={async () => {
-                if (activeTicker?.onDone) await activeTicker.onDone();
-                if (onDismissTicker) onDismissTicker();
+                try {
+                  if (activeTicker?.onDone) await activeTicker.onDone();
+                } finally {
+                  if (onDismissTicker) onDismissTicker();
+                }
               }}
               autoDismissMs={1300}
             />
           </motion.div>
         ) : isApplied ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="booking-applied"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
           >
             <CheckCircle2 size={13} /> Booked to Calendar
           </motion.div>
         ) : isInsufficient ? (
-          <button
+          <motion.button
+            key="booking-insufficient"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
             disabled
             className="flex-1 py-2 px-3 bg-red-500/10 border border-red-500/30 text-red-500 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 opacity-80 cursor-not-allowed"
           >
             <AlertCircle size={13} /> Insufficient Quota ({curRemaining}/{curTotal} Left)
-          </button>
+          </motion.button>
         ) : (
-          <button
+          <motion.button
+            key="booking-cta"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
             type="button"
             onClick={() => onExecute('stage_leave', details)}
-            style={brandTheme?.buttonStyle || { backgroundColor: brandTheme?.primary || '#2563EB' }}
-            className="flex-1 py-2 px-3 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition-all cursor-pointer"
+            className="flex-1 py-2 px-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             <CheckCircle2 size={13} /> Confirm & Book
-          </button>
+          </motion.button>
         )}
+        </AnimatePresence>
 
         {onPreview && !activeTicker && (
           <button
@@ -291,7 +336,7 @@ const AiBookingPreviewCard = ({ details, onExecute, onPreview, context, brandThe
             Preview
           </button>
         )}
-      </div>
+      </motion.div>
     </motion.div>
   );
 };
@@ -385,11 +430,19 @@ const AiVacationItineraryCard = ({ details, onExecute, onPreview, brandTheme, ac
         <span className="font-bold text-foreground">{details.leaveDaysCost || details.dates?.length || 2} Day(s)</span>
       </div>
 
-      <div className="flex gap-2 pt-1">
+      <motion.div
+        layout="size"
+        transition={{ layout: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+        className="flex gap-2 pt-1 overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="itinerary-ticker"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
           >
             <AppleBalanceTicker
@@ -403,30 +456,41 @@ const AiVacationItineraryCard = ({ details, onExecute, onPreview, brandTheme, ac
               actionType={activeTicker.actionType}
               compact={true}
               onComplete={async () => {
-                if (activeTicker?.onDone) await activeTicker.onDone();
-                if (onDismissTicker) onDismissTicker();
+                try {
+                  if (activeTicker?.onDone) await activeTicker.onDone();
+                } finally {
+                  if (onDismissTicker) onDismissTicker();
+                }
               }}
               autoDismissMs={1300}
             />
           </motion.div>
         ) : isApplied ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="itinerary-applied"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
           >
             <CheckCircle2 size={13} /> Itinerary Saved
           </motion.div>
         ) : (
-          <button
+          <motion.button
+            key="itinerary-cta"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
             type="button"
             onClick={() => onExecute('stage_plan', details)}
-            style={brandTheme?.buttonStyle || { backgroundColor: brandTheme?.primary || '#2563EB' }}
-            className="flex-1 py-2 px-3 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition-all cursor-pointer"
+            className="flex-1 py-2 px-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             <CheckCircle2 size={13} /> Save Itinerary
-          </button>
+          </motion.button>
         )}
+        </AnimatePresence>
 
         {onPreview && !activeTicker && (
           <button
@@ -437,7 +501,7 @@ const AiVacationItineraryCard = ({ details, onExecute, onPreview, brandTheme, ac
             Preview
           </button>
         )}
-      </div>
+      </motion.div>
     </motion.div>
   );
 };
@@ -474,11 +538,19 @@ const AiWfhAttendanceCard = ({ details, onExecute, brandTheme, context, activeTi
         Logging attendance as Work From Home. Automatically synced with your monthly allowance tracker.
       </p>
 
-      <div className="flex gap-2 pt-1">
+      <motion.div
+        layout="size"
+        transition={{ layout: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+        className="flex gap-2 pt-1 overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
         {activeTicker ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="wfh-ticker"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
           >
             <AppleBalanceTicker
@@ -492,31 +564,151 @@ const AiWfhAttendanceCard = ({ details, onExecute, brandTheme, context, activeTi
               actionType={activeTicker.actionType}
               compact={true}
               onComplete={async () => {
-                if (activeTicker?.onDone) await activeTicker.onDone();
-                if (onDismissTicker) onDismissTicker();
+                try {
+                  if (activeTicker?.onDone) await activeTicker.onDone();
+                } finally {
+                  if (onDismissTicker) onDismissTicker();
+                }
               }}
               autoDismissMs={1300}
             />
           </motion.div>
         ) : isApplied ? (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
+            key="wfh-applied"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             className="flex-1 py-2 px-3 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
           >
             <CheckCircle2 size={13} /> WFH Logged
           </motion.div>
         ) : (
-          <button
+          <motion.button
+            key="wfh-cta"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
             type="button"
             onClick={() => onExecute('log_wfh', details)}
-            style={brandTheme?.buttonStyle || { backgroundColor: '#06B6D4' }}
-            className="flex-1 py-2 px-3 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition-all cursor-pointer"
+            className="flex-1 py-2 px-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             <CheckCircle2 size={13} /> Confirm WFH Attendance
-          </button>
+          </motion.button>
         )}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+/* ─────────────────────────────────────────────────────────────
+ * 5B. AI CANCEL / REVERT LEAVE CARD
+ * ───────────────────────────────────────────────────────────── */
+const AiCancelLeaveCard = ({ details, onExecute, activeTicker, isApplied, onDismissTicker }) => {
+  if (!details) return null;
+  const datesList = Array.isArray(details.dates) && details.dates.length > 0
+    ? details.dates
+    : (details.startDate ? [details.startDate] : []);
+  const dateDisplay = details.startDate && details.endDate && details.endDate !== details.startDate
+    ? `${details.startDate} → ${details.endDate}`
+    : (datesList.length > 1 ? `${datesList[0]} → ${datesList[datesList.length - 1]}` : (datesList[0] || 'Selected dates'));
+  const count = details.leaveDaysCost || datesList.length || 1;
+  const typeLabel = (details.leaveType || 'leave').toUpperCase();
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="w-full bg-card border border-border rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5 mt-1 text-left"
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center border border-red-500/20 flex-shrink-0">
+            <AlertCircle size={14} />
+          </div>
+          <div className="min-w-0">
+            <h4 className="text-xs font-bold text-foreground truncate">
+              {details.planName || 'Cancel Leave'}
+            </h4>
+            <p className="text-[10px] font-mono text-muted-foreground truncate">{dateDisplay}</p>
+          </div>
+        </div>
+
+        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-red-500/10 text-red-500 border border-red-500/20 whitespace-nowrap flex-shrink-0">
+          {typeLabel}
+        </span>
       </div>
+
+      <div className="bg-muted/40 border border-border/60 rounded-xl p-2.5 flex items-center justify-between text-xs text-muted-foreground">
+        <span>Entries to Remove:</span>
+        <span className="font-bold text-foreground font-mono">{count} {count === 1 ? 'day' : 'days'}</span>
+      </div>
+
+      <motion.div
+        layout="size"
+        transition={{ layout: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+        className="flex gap-2 pt-1 overflow-hidden"
+      >
+        <AnimatePresence mode="wait" initial={false}>
+        {activeTicker ? (
+          <motion.div
+            key="cancel-ticker"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+            className="flex-1 py-2 px-2 flex flex-col items-center justify-center bg-card border border-border rounded-xl"
+          >
+            <AppleBalanceTicker
+              initialValue={activeTicker.initialValue}
+              targetValue={activeTicker.targetValue}
+              totalQuota={activeTicker.totalQuota}
+              leaveType={activeTicker.leaveType}
+              leaveLabel={activeTicker.leaveLabel}
+              leaveColor={activeTicker.leaveColor}
+              deductedCount={activeTicker.deductedCount}
+              actionType={activeTicker.actionType}
+              compact={true}
+              onComplete={async () => {
+                try {
+                  if (activeTicker?.onDone) await activeTicker.onDone();
+                } finally {
+                  if (onDismissTicker) onDismissTicker();
+                }
+              }}
+              autoDismissMs={1300}
+            />
+          </motion.div>
+        ) : isApplied ? (
+          <motion.div
+            key="cancel-applied"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+            className="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
+          >
+            <CheckCircle2 size={13} /> Cancelled & Restored
+          </motion.div>
+        ) : (
+          <motion.button
+            key="cancel-cta"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.32, 0.72, 0, 1] }}
+            type="button"
+            onClick={() => onExecute('cancel_leave', details)}
+            className="flex-1 py-2 px-3 bg-red-500/15 hover:bg-red-500/25 text-red-500 border border-red-500/30 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <CheckCircle2 size={13} /> Confirm Cancellation
+          </motion.button>
+        )}
+        </AnimatePresence>
+      </motion.div>
     </motion.div>
   );
 };
@@ -611,6 +803,8 @@ export const AiAssistantChatContent = ({
   });
 
   const [activeTickerData, setActiveTickerData] = useState({});
+  const [showChangesLog, setShowChangesLog] = useState(false);
+  const [changesLog, setChangesLog] = useState(() => getAssistantChangesLog());
   const [inputVal, setInputVal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -664,7 +858,7 @@ export const AiAssistantChatContent = ({
     const amount = details?.leaveDaysCost || (details?.dates?.length) || 1;
     const leaveTypeName = context.leaveConfigs?.find(c => c.id === type)?.name || context.leaveNames?.[type] || `${type.toUpperCase()} Leave`;
 
-    if (action === 'cancel_leave') {
+    if (action === 'cancel_leave' || action === 'delete_leave') {
       const curBalance = context.leaves && context.leaves[type] ? (context.leaves[type].total - context.leaves[type].used) : 10;
       const total = context.leaves && context.leaves[type] ? context.leaves[type].total : 15;
       const targetBalance = Math.min(total, curBalance + amount);
@@ -682,8 +876,13 @@ export const AiAssistantChatContent = ({
           deductedCount: amount,
           actionType: 'restore',
           onDone: async () => {
-            if (onExecuteAction) await onExecuteAction(action, details);
             setAppliedActions(prev => ({ ...prev, [msgId]: true }));
+            setChangesLog(recordAssistantChange({ action, details }));
+            if (onExecuteAction) {
+              Promise.resolve(onExecuteAction(action, details)).catch((err) => {
+                console.warn('[AiAssistantModal] Action execution error:', err);
+              });
+            }
           }
         }
       }));
@@ -709,8 +908,13 @@ export const AiAssistantChatContent = ({
           deductedCount: amount,
           actionType: type === 'wfh' ? 'wfh' : 'leave',
           onDone: async () => {
-            if (onExecuteAction) await onExecuteAction(action, details);
             setAppliedActions(prev => ({ ...prev, [msgId]: true }));
+            setChangesLog(recordAssistantChange({ action, details }));
+            if (onExecuteAction) {
+              Promise.resolve(onExecuteAction(action, details)).catch((err) => {
+                console.warn('[AiAssistantModal] Action execution error:', err);
+              });
+            }
           }
         }
       }));
@@ -803,8 +1007,7 @@ export const AiAssistantChatContent = ({
 
   return (
     <div 
-      style={{ background: brandTheme?.css || DEFAULT_BRAND_GRADIENT.css }}
-      className={`flex flex-col w-full overflow-hidden text-white transition-all duration-300 ${
+      className={`flex flex-col w-full overflow-hidden bg-card text-foreground transition-all duration-300 ${
         isMobileChatbar
           ? mobileChatbarMode === 'compact'
             ? 'h-[50vh] max-h-[50vh]'
@@ -814,35 +1017,48 @@ export const AiAssistantChatContent = ({
           : 'h-full'
       }`}
     >
-      {/* Header Styled like Desktop Sidebar with Frosted Glass Effect */}
+      {/* Header Synced to Slate Design System */}
       <div 
-        className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between border-b border-white/10 bg-black/20 backdrop-blur-md text-white flex-shrink-0 transition-all duration-300 shadow-xs"
+        className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between border-b border-border bg-muted/30 text-foreground flex-shrink-0 transition-all duration-300"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
-            <Sparkles size={16} className="text-white animate-pulse" />
+          <div className="w-8 h-8 rounded-xl bg-muted border border-border flex items-center justify-center shrink-0">
+            <Sparkles size={15} className="text-foreground" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-black font-mono tracking-wide uppercase flex items-center gap-1.5 text-white truncate">
+            <h3 className="text-xs font-black font-mono tracking-wide uppercase text-foreground truncate">
               Assistant
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/20 text-white font-bold border border-white/25">
-                3.8 Flash
-              </span>
             </h3>
-            <p className="text-[10px] text-white/70 font-medium truncate">
-              Vacations • Leaves • WFH • Quotas
+            <p className="text-[10px] text-muted-foreground font-medium truncate">
+              Schedule and leave planner
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setChangesLog(getAssistantChangesLog());
+              setShowChangesLog(prev => !prev);
+            }}
+            title="Changes Log"
+            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
+              showChangesLog
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            <History size={15} />
+          </button>
+
           {/* Mobile Compact / Expand Toggle */}
           {isMobileChatbar && (
             <button
               type="button"
               onClick={onToggleMobileExpand}
               title={mobileChatbarMode === 'compact' ? "Expand Conversation" : "Collapse to Focus View"}
-              className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+              className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               {mobileChatbarMode === 'compact' ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
             </button>
@@ -852,15 +1068,31 @@ export const AiAssistantChatContent = ({
             type="button"
             onClick={onClose}
             title="Close Assistant"
-            className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer ml-0.5"
+            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer ml-0.5"
           >
             <X size={16} />
           </button>
         </div>
       </div>
 
-      {/* Conversation Message List (or Latest Focused Turn in Mobile Compact Mode) */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 scrollbar-thin scrollbar-thumb-muted-foreground/20">
+      <AnimatePresence mode="wait" initial={false}>
+        {showChangesLog ? (
+          <AssistantChangesTimeline
+            key="mobile-changes-log"
+            entries={changesLog}
+            onClear={() => setChangesLog(clearAssistantChangesLog())}
+            onBack={() => setShowChangesLog(false)}
+          />
+        ) : (
+      /* Conversation Message List (or Latest Focused Turn in Mobile Compact Mode) */
+      <motion.div
+        key="mobile-chat-list"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
+        className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 bg-muted/20 scrollbar-thin scrollbar-thumb-muted-foreground/20"
+      >
         {displayedMessages.map((msg) => (
           <div
             key={msg.id}
@@ -871,7 +1103,7 @@ export const AiAssistantChatContent = ({
                 <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${
                   msg.modelUsed === 'local-fallback'
                     ? 'bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300'
-                    : 'bg-primary/10 border border-primary/20 text-primary'
+                    : 'bg-muted border border-border text-muted-foreground'
                 }`}>
                   <Bot size={15} />
                 </div>
@@ -890,12 +1122,11 @@ export const AiAssistantChatContent = ({
               <div
                 className={`px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed text-left ${
                   msg.role === 'user'
-                    ? 'text-white font-medium rounded-br-none shadow-xs border border-white/20'
+                    ? 'bg-primary text-primary-foreground font-medium rounded-br-none shadow-xs border border-primary/20'
                     : msg.isError
-                    ? 'bg-red-500/20 border border-red-500/40 text-red-100 rounded-bl-none backdrop-blur-md'
-                    : 'bg-white/95 dark:bg-slate-900/90 border border-white/20 text-slate-800 dark:text-slate-100 rounded-bl-none shadow-xs backdrop-blur-md'
+                    ? 'bg-red-500/15 border border-red-500/30 text-red-600 dark:text-red-300 rounded-bl-none'
+                    : 'bg-card border border-border text-foreground rounded-bl-none shadow-xs'
                 }`}
-                style={msg.role === 'user' ? { backgroundColor: brandTheme?.primary || '#2563EB' } : undefined}
               >
                 {msg.text}
               </div>
@@ -953,6 +1184,17 @@ export const AiAssistantChatContent = ({
                 />
               )}
 
+              {/* 4B. Cancel / Revert Leave Card */}
+              {(msg.action === 'cancel_leave' || msg.action === 'delete_leave') && msg.details && (
+                <AiCancelLeaveCard
+                  details={msg.details}
+                  onExecute={(action, details) => handleTriggerActionWithTicker(msg.id, action, details)}
+                  activeTicker={activeTickerData[msg.id]}
+                  isApplied={appliedActions[msg.id]}
+                  onDismissTicker={() => setActiveTickerData(prev => { const n = { ...prev }; delete n[msg.id]; return n; })}
+                />
+              )}
+
               {/* 5. Quota Balances Card */}
               {msg.balances && (
                 <AiQuotaCapsuleCard balances={msg.balances} />
@@ -965,10 +1207,7 @@ export const AiAssistantChatContent = ({
             </div>
 
             {msg.role === 'user' && (
-              <div 
-                className="w-7 h-7 rounded-xl text-white flex items-center justify-center flex-shrink-0 mb-0.5 shadow-xs border border-white/20"
-                style={{ backgroundColor: brandTheme?.primary || '#2563EB' }}
-              >
+              <div className="w-7 h-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 mb-0.5 shadow-xs border border-primary/20">
                 <User size={14} />
               </div>
             )}
@@ -977,28 +1216,30 @@ export const AiAssistantChatContent = ({
 
         {isLoading && (
           <div className="flex gap-2.5 items-end">
-            <div className="w-7 h-7 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center flex-shrink-0 mb-0.5 shadow-xs">
+            <div className="w-7 h-7 rounded-xl bg-muted border border-border text-muted-foreground flex items-center justify-center flex-shrink-0 mb-0.5 shadow-xs">
               <Bot size={15} />
             </div>
-            <div className="bg-white/95 dark:bg-slate-900/90 border border-white/20 text-slate-800 dark:text-slate-100 px-4 py-2.5 rounded-2xl rounded-bl-none text-xs flex items-center gap-2 shadow-xs backdrop-blur-md">
-              <Loader2 size={13} className="animate-spin text-blue-500" />
+            <div className="bg-card border border-border text-foreground px-4 py-2.5 rounded-2xl rounded-bl-none text-xs flex items-center gap-2 shadow-xs">
+              <Loader2 size={13} className="animate-spin text-muted-foreground" />
               <span>Checking calendars & planning schedule...</span>
             </div>
           </div>
         )}
 
         <div ref={messagesEndRef} />
-      </div>
+      </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Quick Starter Prompt Chips (visible when starting conversation) */}
       {messages.length <= 2 && (
-        <div className="px-3 sm:px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-shrink-0 border-t border-white/10 bg-black/15 backdrop-blur-xs">
+        <div className="px-3 sm:px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-shrink-0 border-t border-border bg-card/80">
           {STARTER_PROMPTS.map((p, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => handleSendMessage(p.text)}
-              className="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[11px] font-medium rounded-xl whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer backdrop-blur-xs shadow-2xs"
+              className="px-2.5 py-1.5 bg-card hover:bg-muted border border-border text-foreground text-[11px] font-medium rounded-xl whitespace-nowrap transition-colors flex-shrink-0 cursor-pointer shadow-2xs"
             >
               {p.label}
             </button>
@@ -1006,8 +1247,8 @@ export const AiAssistantChatContent = ({
         </div>
       )}
 
-      {/* Bottom Chat Input Form styled like desktop sidebar */}
-      <div className="p-2.5 sm:p-3.5 bg-black/25 backdrop-blur-md border-t border-white/10 flex-shrink-0">
+      {/* Bottom Chat Input Form */}
+      <div className="p-2.5 sm:p-3.5 bg-card/95 backdrop-blur-md border-t border-border flex-shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1023,7 +1264,7 @@ export const AiAssistantChatContent = ({
               onChange={(e) => setInputVal(e.target.value)}
               placeholder="Plan a 4-day trip in October..."
               disabled={isLoading}
-              className="w-full bg-white/10 border border-white/20 rounded-2xl px-3.5 py-2 sm:py-2.5 text-xs text-white placeholder:text-white/50 focus:outline-none focus:border-white/40 transition-colors backdrop-blur-xs"
+              className="w-full bg-muted/60 border border-border rounded-2xl px-3.5 py-2 sm:py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
             />
           </div>
 
@@ -1031,7 +1272,7 @@ export const AiAssistantChatContent = ({
             type="button"
             onClick={handleNewChat}
             title="New Chat"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white/90 hover:text-white border border-white/20 flex items-center justify-center shadow-xs transition-all flex-shrink-0 cursor-pointer backdrop-blur-sm"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-muted hover:bg-muted/80 active:scale-95 text-foreground border border-border flex items-center justify-center shadow-xs transition-all flex-shrink-0 cursor-pointer"
           >
             <Plus size={16} strokeWidth={2.5} />
           </button>
@@ -1039,8 +1280,7 @@ export const AiAssistantChatContent = ({
           <button
             type="submit"
             disabled={isLoading || !inputVal.trim()}
-            style={brandTheme?.buttonStyle || { backgroundColor: brandTheme?.primary || '#2563EB' }}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl disabled:opacity-40 text-white flex items-center justify-center shadow-md active:scale-95 transition-all flex-shrink-0 cursor-pointer"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-40 flex items-center justify-center shadow-sm active:scale-95 transition-all flex-shrink-0 cursor-pointer"
           >
             <Send size={15} />
           </button>

@@ -2,6 +2,28 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.5] - 2026-12-15
+### Changed
+- **AI Chat UI Synced to Slate Design System**:
+  - Removed gaudy blue/purple gradients and colored user bubbles/inputs in both Desktop ([`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx)) and Mobile ([`AiAssistantModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AiAssistantModal.jsx)), aligning the Assistant tab, Filters & Picks search bar, message bubbles, action cards, and input footer with the neutral Slate Design System tokens (`bg-card`, `bg-muted`, `border-border`, `bg-primary`).
+
+### Fixed
+- **Calendar Not Refreshing After Add / Delete (Service Worker API Caching)**:
+  - Fixed [`public/sw.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/sw.js) intercepting cross-origin `GET` requests (such as Supabase REST `fetchBookedLeaves` / `fetchLeavePlans`) with a cache-first strategy, which caused newly added or deleted leaves to return stale cached data until a page refresh or second delete.
+  - Added `reqUrl.origin !== self.location.origin` bypass in `sw.js` and bumped `CACHE_NAME` to `leave-vault-v0.9.5` so stale API caches are purged on activation.
+- **Chat Action Card Badge Wrapping & Misleading Monthly Summary**:
+  - Added `gap-2`, `min-w-0`, `truncate`, and `whitespace-nowrap flex-shrink-0` to the `Restored ✓`, `Saved ✓`, `Low Quota ⚠️`, and `Quota Full ⚠️` status headers in [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx) so badges no longer wrap or collide.
+  - Guarded monthly leave inquiry overrides in [`aiAssistantService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/aiAssistantService.js) so delete/cancel/book commands with a staged action no longer get overwritten with `"You have no leaves booked in [Month]."`.
+- **Mobile Dock Snowdrift Corner Geometry**:
+  - Updated [`WinterSnowfallOverlay.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/WinterSnowfallOverlay.jsx) so accumulated snow on `mobile-floating-dock` follows the `28px` rounded corner arc, tapers smoothly to zero at the outer edges, and omits the flat bottom seam stroke.
+- **Mobile Morph Physics, Directional Tab Slides & Year-Scoped Holidays**:
+  - Replaced `layout="size"` FLIP projection on [`MobileFloatingDock.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileFloatingDock.jsx) with `ResizeObserver`-measured pure vertical `height` morphing, and added smooth vertical `height` transitions for `Booking Duration` and `LOP` banners in [`MobileLeaveBookingSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileLeaveBookingSheet.jsx).
+  - Added directional left/right horizontal slide transitions (`tabSlideVariants` + `useTabDirection`) across [`SegmentedPolicyTabs.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SegmentedPolicyTabs.jsx) and all [`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx) tabs/sub-tiers.
+  - Prevented mid-session `WfhCheckinModal` auto-open on leave deletion in [`useAttendanceManager.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useAttendanceManager.js), fixed `AppleBalanceTicker` prop-jitter stall loops, parallelized AI DB mutations, and added commit-style Changes History ([`AssistantChangesTimeline.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AssistantChangesTimeline.jsx)).
+  - Scoped `company_holidays` by `user_id` and `year` in Supabase and [`holidays.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/data/holidays.js).
+
+---
+
 ## [v0.9.4] - 2026-12-15
 ### Added
 - **App Version Tag in Settings**:

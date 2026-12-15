@@ -61,7 +61,8 @@ This project has been modularized into 4 domain hooks, isolated layout shells, a
    - Whenever pushing features or fixes, **always** update [`CHANGELOG.md`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/CHANGELOG.md) with categorized sections (`Added`, `Changed`, `Fixed`).
    - Run `npm run publish:releases` to publish chronological releases on GitHub.
 2. **Mobile Motion & Physics Integrity**:
-   - Never use arbitrary `y` exit directions. All mobile dock sheets must anchor to `bottom center` (`origin-bottom`) and expand from/collapse to the bottom using `cubic-bezier(0.32, 0.72, 0, 1)` and `y: 12`.
+   - Never use arbitrary `y` exit directions or `layout="size"` FLIP projection on `MobileFloatingDock` (which drags child elements diagonally). Morph dock height strictly along the vertical axis using `ResizeObserver`-measured `height` anchored at `bottom center` (`origin-bottom`) with `cubic-bezier(0.32, 0.72, 0, 1)`.
+   - All horizontal tab and sub-tier switchers (`MorphingTabContent`, `MobileSettingsSheet`) must use `tabSlideVariants` + `useTabDirection` (`x: ±28` → `0` → `x: ∓28`), matching the focused calendar month switcher.
 3. **No Page-Level Auto-Scroll**:
    - Tab switchers inside `SegmentedPolicyTabs.jsx` must only use `container.scrollTo({ left: ... })`. **Never** call native `el.scrollIntoView()` as it pulls ancestor page scroll containers downward.
 4. **Dual-Surface Parity**:

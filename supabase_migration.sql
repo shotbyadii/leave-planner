@@ -26,9 +26,10 @@ CREATE TABLE IF NOT EXISTS leaves (
   created_at timestamptz DEFAULT now()
 );
 
--- 3. Create company_holidays table (with user_id for multi-user isolation)
+-- 3. Create company_holidays table (with user_id and year for multi-user, year-specific isolation)
 CREATE TABLE IF NOT EXISTS company_holidays (
   id text PRIMARY KEY,
+  year int4,
   date date NOT NULL,
   name text NOT NULL,
   type text DEFAULT 'public',

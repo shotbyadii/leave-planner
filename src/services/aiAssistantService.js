@@ -944,9 +944,11 @@ export const queryGeminiAssistant = async ({
   const allModelIds = cachedModels.map((m) => m.id);
   const modelsToTry = strictModel
     ? [preferredModel]
-    : [preferredModel, ...allModelIds.filter((m) => m !== preferredModel)].slice(0, 4);
+    : [preferredModel, ...allModelIds.filter((m) => m !== preferredModel)].slice(0, 2);
 
   for (const modelName of modelsToTry) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 14000);
     try {
       let responseText = '';
 
@@ -954,6 +956,7 @@ export const queryGeminiAssistant = async ({
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
         const response = await fetch(endpoint, {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey,
@@ -963,6 +966,7 @@ export const queryGeminiAssistant = async ({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             generationConfig: {
               temperature: 0.2,
+              maxOutputTokens: 1024,
               responseMimeType: 'application/json',
             },
           }),
@@ -982,6 +986,7 @@ export const queryGeminiAssistant = async ({
       } else if (provider === 'anthropic') {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'x-api-key': apiKey,
@@ -1035,6 +1040,7 @@ export const queryGeminiAssistant = async ({
 
         const response = await fetch(`${endpointBase}/chat/completions`, {
           method: 'POST',
+          signal: controller.signal,
           headers,
           body: JSON.stringify(bodyPayload),
         });
@@ -1182,8 +1188,10 @@ export const queryGeminiAssistant = async ({
       let bookedLeavesList = (parsed.bookedLeaves && parsed.bookedLeaves.length > 0) ? parsed.bookedLeaves : null;
 
       const isPlanningOrWindowQuery = /\b(best|optimal|suggest|plan|recommend|window|windows|bridge|long weekend|trip|vacation|getaway|holiday|holidays|extend|maximize)\b/i.test(message);
-      const isMonthlyLeaveQuery = queriedMonthIdx !== -1 && !isPlanningOrWindowQuery;
-      const isExplicitBookedQuery = /(which dates|what dates|list booked|show booked|booked dates|my booked dates|my schedule|my trips|what leaves have i booked|leaves i took|leaves took|eleave|summary of my leaves)/i.test(message);
+      const isMutationQuery = /\b(delete|cancel|remove|book|apply|mark|log|add)\b/i.test(message);
+      const hasStagedAction = Boolean(parsed.action && parsed.action !== 'none');
+      const isMonthlyLeaveQuery = queriedMonthIdx !== -1 && !isPlanningOrWindowQuery && !isMutationQuery && !hasStagedAction;
+      const isExplicitBookedQuery = !hasStagedAction && !isMutationQuery && /(which dates|what dates|list booked|show booked|booked dates|my booked dates|my schedule|my trips|what leaves have i booked|leaves i took|leaves took|eleave|summary of my leaves)/i.test(message);
 
       // Check for user-defined leave plans in this month
       let monthPlans = null;
@@ -1291,6 +1299,8 @@ export const queryGeminiAssistant = async ({
         throw err;
       }
       console.warn(`[AiAssistantService] Model ${modelName} failed, attempting fallback...`, err);
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

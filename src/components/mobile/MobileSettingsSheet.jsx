@@ -7,7 +7,7 @@ import {
   FileSpreadsheet, Upload, Info, Heart, Bell, RotateCw, Search
 } from 'lucide-react';
 import { AiProviderLogo } from '../AiProviderLogo';
-import SegmentedPolicyTabs from '../SegmentedPolicyTabs';
+import SegmentedPolicyTabs, { tabSlideVariants, useTabDirection } from '../SegmentedPolicyTabs';
 import AppleWheelPicker from '../AppleWheelPicker';
 import HolidayManager from '../HolidayManager';
 import ConsecutiveLimitControl from '../ConsecutiveLimitControl';
@@ -69,6 +69,8 @@ export default function MobileSettingsSheet({
   const [mobileFormNames, setMobileFormNames] = useState(() => ({ ...leaveNames }));
   const [mobileFormColors, setMobileFormColors] = useState(() => ({ ...leaveColors }));
   const [mobileQuotasTierTab, setMobileQuotasTierTab] = useState('annual');
+  const settingsTabDir = useTabDirection(mobileSettingsTab, ['quotas', 'ai', 'holidays', 'backup']);
+  const quotasTierDir = useTabDirection(mobileQuotasTierTab, ['annual', 'remote', 'special']);
   const [editingMobileSpecialId, setEditingMobileSpecialId] = useState(null);
   
   // Custom category addition
@@ -374,15 +376,16 @@ export default function MobileSettingsSheet({
       </div>
 
       {/* Scrollable Tab Content Body */}
-      <div className={`flex-1 min-h-0 ${mobileSettingsTab === 'holidays' ? 'overflow-hidden py-1.5 pb-2.5' : 'overflow-y-auto py-2.5 pb-4'} px-4 flex flex-col gap-3 no-scrollbar overscroll-contain`}>
-        <AnimatePresence mode="wait">
+      <div className={`flex-1 min-h-0 ${mobileSettingsTab === 'holidays' ? 'overflow-hidden py-1.5 pb-2.5' : 'overflow-y-auto overflow-x-hidden py-2.5 pb-4'} px-4 flex flex-col gap-3 no-scrollbar overscroll-contain`}>
+        <AnimatePresence mode="wait" custom={settingsTabDir} initial={false}>
           {mobileSettingsTab === 'quotas' && (
             <motion.div
               key="tab-quotas"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.15 }}
+              custom={settingsTabDir}
+              variants={tabSlideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
               className="flex flex-col gap-3"
             >
               {/* Policy Tier Selector */}
@@ -416,15 +419,16 @@ export default function MobileSettingsSheet({
               />
 
               {/* Tier Viewport */}
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" custom={quotasTierDir} initial={false}>
                 {/* TIER 1: ANNUAL LEAVE BANK */}
                 {mobileQuotasTierTab === 'annual' && (
                   <motion.div
                     key="tier-annual"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.15 }}
+                    custom={quotasTierDir}
+                    variants={tabSlideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
                     data-capability="annual-policy-edit"
                     className="flex flex-col gap-3"
                   >
@@ -509,10 +513,11 @@ export default function MobileSettingsSheet({
                 {mobileQuotasTierTab === 'remote' && (
                   <motion.div
                     key="tier-remote"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.15 }}
+                    custom={quotasTierDir}
+                    variants={tabSlideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
                     data-capability="remote-policy-edit"
                     className="flex flex-col gap-3"
                   >
@@ -690,10 +695,11 @@ export default function MobileSettingsSheet({
                 {mobileQuotasTierTab === 'special' && (
                   <motion.div
                     key="tier-special"
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.15 }}
+                    custom={quotasTierDir}
+                    variants={tabSlideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
                     data-capability="special-benefits-edit"
                     className="flex flex-col gap-3"
                   >
@@ -1019,10 +1025,11 @@ export default function MobileSettingsSheet({
           {mobileSettingsTab === 'ai' && (
             <motion.div
               key="tab-ai"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.15 }}
+              custom={settingsTabDir}
+              variants={tabSlideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
               data-capability="gemini-api-key-config"
               className="flex flex-col gap-3.5"
             >
@@ -1257,10 +1264,11 @@ export default function MobileSettingsSheet({
           {mobileSettingsTab === 'holidays' && (
             <motion.div
               key="tab-holidays"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.15 }}
+              custom={settingsTabDir}
+              variants={tabSlideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
               className="h-full min-h-0 flex-1 flex flex-col overflow-hidden"
             >
               <HolidayManager 
@@ -1277,10 +1285,11 @@ export default function MobileSettingsSheet({
           {mobileSettingsTab === 'backup' && (
             <motion.div
               key="tab-backup"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.15 }}
+              custom={settingsTabDir}
+              variants={tabSlideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
               className="flex flex-col gap-3.5"
             >
               {/* Export Account Data Section */}

@@ -53,8 +53,10 @@ Automated Verification & Audits         tests/e2e-audit.spec.js
 1. **Maintain Changelog Integrity**:
    - Every commit pushed to `main` must include a version bump or changelog entry in [`CHANGELOG.md`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/CHANGELOG.md).
    - Use `npm run publish:releases` to publish releases chronologically to GitHub.
-2. **Bottom-Up Motion Physics**:
+2. **Bottom-Up Motion Physics & Horizontal Tab Slides**:
    - All mobile sheets inside `MobileFloatingDock` must maintain `origin-bottom`, `style={{ transformOrigin: 'bottom center' }}`, enter from `y: 12`, exit to `y: 12`, with `duration: 0.2, ease: [0.32, 0.72, 0, 1]`.
+   - `MobileFloatingDock` must morph strictly along the vertical axis via `ResizeObserver`-measured `height` (`animate={{ height: dockHeight }}`)—never `layout="size"` FLIP projection, which drags child elements diagonally.
+   - All horizontal tab and sub-tier switchers (`MorphingTabContent`, `MobileSettingsSheet`) must use `tabSlideVariants` + `useTabDirection` (`x: dir > 0 ? 28 : -28` → `0` → `x: dir > 0 ? -28 : 28`) matching the focused calendar month switcher.
 3. **No Native `scrollIntoView()` on Tabs**:
    - Tabs in `SegmentedPolicyTabs.jsx` must exclusively use `container.scrollTo({ left: ... })` to protect the parent viewport from jumping vertically.
 4. **Desktop & Mobile Parity**:

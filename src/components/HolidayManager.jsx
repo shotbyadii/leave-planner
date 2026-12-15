@@ -162,7 +162,7 @@ export default function HolidayManager({
   // Notify parent on change & persist to localStorage and Supabase
   const updateHolidays = (newList) => {
     setHolidays(newList);
-    saveStoredHolidays(newList);
+    saveStoredHolidays(newList, holidayYear);
     if (onChange) onChange(newList);
   };
 
@@ -446,7 +446,7 @@ export default function HolidayManager({
     return () => {
       if (isStagingRef.current && stagedHolidaysRef.current && stagedHolidaysRef.current.length > 0) {
         const deduped = deduplicateHolidays(stagedHolidaysRef.current);
-        saveStoredHolidays(deduped);
+        saveStoredHolidays(deduped, holidayYear);
       }
     };
   }, []);

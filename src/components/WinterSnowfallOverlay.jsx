@@ -138,20 +138,47 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
       if (bin < maxBin) layer[bin + 1] = Math.min(MAX_DRIFT_HEIGHT, layer[bin + 1] + deposit * 0.5);
     };
 
-    const drawSnowLayer = (layer, baseY, startX, endX) => {
+    const drawSnowLayer = (layer, baseY, startX, endX, cornerRadius = 0, edgeLeft = startX, edgeRight = endX) => {
       const startBin = Math.max(0, Math.floor(startX / BIN_SIZE));
       const endBin = Math.min(numBins - 1, Math.ceil(endX / BIN_SIZE));
       if (endBin <= startBin) return;
 
+      const getSurfaceY = (x) => {
+        if (!cornerRadius || cornerRadius <= 0) return baseY;
+        const distLeft = x - edgeLeft;
+        const distRight = edgeRight - x;
+        const dist = Math.min(distLeft, distRight);
+        if (dist < cornerRadius) {
+          const clamped = Math.max(0, dist);
+          const dx = cornerRadius - clamped;
+          return baseY + (cornerRadius - Math.sqrt(Math.max(0, cornerRadius * cornerRadius - dx * dx)));
+        }
+        return baseY;
+      };
+
+      const getEdgeTaper = (x) => {
+        if (!cornerRadius || cornerRadius <= 0) return 1;
+        const distLeft = x - edgeLeft;
+        const distRight = edgeRight - x;
+        const dist = Math.min(distLeft, distRight);
+        if (dist <= 0) return 0;
+        if (dist < cornerRadius) {
+          return Math.pow(dist / cornerRadius, 0.85);
+        }
+        return 1;
+      };
+
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(startBin * BIN_SIZE, baseY);
+      const firstX = startBin * BIN_SIZE;
+      ctx.moveTo(firstX, getSurfaceY(firstX));
 
       for (let b = startBin; b <= endBin; b++) {
         const x0 = b * BIN_SIZE;
-        const y0 = baseY - layer[b];
+        const y0 = getSurfaceY(x0) - layer[b] * getEdgeTaper(x0);
         const x1 = (b + 1) * BIN_SIZE;
-        const y1 = baseY - (layer[Math.min(endBin, b + 1)] ?? layer[b]);
+        const nextVal = layer[Math.min(endBin, b + 1)] ?? layer[b];
+        const y1 = getSurfaceY(x1) - nextVal * getEdgeTaper(x1);
         const midX = (x0 + x1) * 0.5;
         const midY = (y0 + y1) * 0.5;
         if (b === startBin) {
@@ -161,21 +188,41 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
         }
       }
 
-      ctx.lineTo(endBin * BIN_SIZE, baseY);
+      // Trace back along the curved dock/header top edge so the bottom never forms a floating flat line
+      for (let b = endBin; b >= startBin; b--) {
+        const x = b * BIN_SIZE;
+        ctx.lineTo(x, getSurfaceY(x));
+      }
       ctx.closePath();
 
-      const grad = ctx.createLinearGradient(0, baseY - MAX_DRIFT_HEIGHT, 0, baseY + 1);
+      const grad = ctx.createLinearGradient(0, baseY - MAX_DRIFT_HEIGHT, 0, baseY + cornerRadius + 1);
       if (isDark) {
         grad.addColorStop(0, 'rgba(240, 248, 255, 0.78)');
-        grad.addColorStop(1, 'rgba(186, 220, 255, 0.30)');
+        grad.addColorStop(1, 'rgba(186, 220, 255, 0.25)');
       } else {
         grad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
-        grad.addColorStop(1, 'rgba(186, 214, 245, 0.48)');
+        grad.addColorStop(1, 'rgba(186, 214, 245, 0.45)');
       }
       ctx.fillStyle = grad;
       ctx.fill();
 
-      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(148, 178, 214, 0.55)';
+      // Stroke ONLY the top snowdrift curve (not the bottom seam)
+      ctx.beginPath();
+      for (let b = startBin; b <= endBin; b++) {
+        const x0 = b * BIN_SIZE;
+        const y0 = getSurfaceY(x0) - layer[b] * getEdgeTaper(x0);
+        const x1 = (b + 1) * BIN_SIZE;
+        const nextVal = layer[Math.min(endBin, b + 1)] ?? layer[b];
+        const y1 = getSurfaceY(x1) - nextVal * getEdgeTaper(x1);
+        const midX = (x0 + x1) * 0.5;
+        const midY = (y0 + y1) * 0.5;
+        if (b === startBin) {
+          ctx.moveTo(x0, y0);
+        } else {
+          ctx.quadraticCurveTo(x0, y0, midX, midY);
+        }
+      }
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.38)' : 'rgba(148, 178, 214, 0.48)';
       ctx.lineWidth = 0.75;
       ctx.stroke();
       ctx.restore();
@@ -193,8 +240,9 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
 
       const dockEl = width < 768 ? document.getElementById('mobile-floating-dock') : null;
       const dockRect = dockEl ? dockEl.getBoundingClientRect() : null;
-      const dockStartX = dockRect ? dockRect.left + 20 : 0;
-      const dockEndX = dockRect ? dockRect.right - 20 : 0;
+      const dockCornerRadius = 28;
+      const dockStartX = dockRect ? dockRect.left + 4 : 0;
+      const dockEndX = dockRect ? dockRect.right - 4 : 0;
       const dockBaseY = dockRect ? dockRect.top : height;
 
       const ptr = pointerRef.current;
@@ -296,7 +344,7 @@ export default function WinterSnowfallOverlay({ todayDate, headerRef }) {
       }
       if (dockRect && dockEndX > dockStartX) {
         brushSurface(dockSnowLayer, dockBaseY);
-        drawSnowLayer(dockSnowLayer, dockBaseY, dockStartX, dockEndX);
+        drawSnowLayer(dockSnowLayer, dockBaseY, dockStartX, dockEndX, dockCornerRadius, dockRect.left, dockRect.right);
       }
 
       // 3. Draw brushed-off scatter particles

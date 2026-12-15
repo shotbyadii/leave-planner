@@ -106,7 +106,15 @@ const AppleBalanceTicker = ({
   const safeTarget = Number.isFinite(Number(targetValue)) ? Number(targetValue) : safeInitial;
   const safeTotalQuota = Number.isFinite(Number(totalQuota)) ? Number(totalQuota) : Math.max(1, safeInitial);
 
-  const [currentValue, setCurrentValue] = useState(safeInitial);
+  // Freeze animation endpoints per mount so background state refreshes cannot restart or stall the ticker
+  const frozenRef = useRef({
+    initial: safeInitial,
+    target: safeTarget,
+    total: safeTotalQuota
+  });
+  const hasCompletedRef = useRef(false);
+
+  const [currentValue, setCurrentValue] = useState(frozenRef.current.initial);
   const [isDoneTicking, setIsDoneTicking] = useState(false);
   const timerRef = useRef(null);
   const dismissTimerRef = useRef(null);
@@ -114,20 +122,28 @@ const AppleBalanceTicker = ({
   onCompleteRef.current = onComplete;
 
   const isOffice = actionType === 'office';
-  const diff = Math.abs(safeInitial - safeTarget);
+  const diff = Math.abs(frozenRef.current.initial - frozenRef.current.target);
 
-  // Adaptive ticker countdown sequence
+  // Adaptive ticker countdown sequence (runs once per mount)
   useEffect(() => {
-    setCurrentValue(safeInitial);
+    const startVal = frozenRef.current.initial;
+    const endVal = frozenRef.current.target;
+    const totalVal = frozenRef.current.total;
+
+    const triggerComplete = () => {
+      if (hasCompletedRef.current) return;
+      hasCompletedRef.current = true;
+      if (onCompleteRef.current) onCompleteRef.current();
+    };
+
+    setCurrentValue(startVal);
     setIsDoneTicking(false);
 
     if (isOffice || diff === 0) {
-      setCurrentValue(safeTarget);
+      setCurrentValue(endVal);
       setIsDoneTicking(true);
       hapticYes();
-      dismissTimerRef.current = setTimeout(() => {
-        if (onCompleteRef.current) onCompleteRef.current();
-      }, autoDismissMs);
+      dismissTimerRef.current = setTimeout(triggerComplete, autoDismissMs);
       return () => {
         if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
       };
@@ -138,39 +154,35 @@ const AppleBalanceTicker = ({
     // Multi step (e.g. 15 -> 10, diff 5): adaptive stepping ~110-240ms per step
     const stepDuration = diff === 1 ? 550 : Math.max(110, Math.min(240, 900 / diff));
     
-    let current = safeInitial;
-    const isDecrement = safeInitial > safeTarget;
+    let current = startVal;
+    const isDecrement = startVal > endVal;
 
     // Small initial delay so user perceives the starting number before the roll
     const startDelay = setTimeout(() => {
       timerRef.current = setInterval(() => {
         if (isDecrement) {
           current -= (diff < 1 ? 0.5 : 1);
-          if (current <= safeTarget) {
-            current = safeTarget;
+          if (current <= endVal) {
+            current = endVal;
             clearInterval(timerRef.current);
             setIsDoneTicking(true);
-            hapticTickerStep(current, safeTotalQuota);
+            hapticTickerStep(current, totalVal);
             setTimeout(() => hapticSuccess(), 90);
-            dismissTimerRef.current = setTimeout(() => {
-              if (onCompleteRef.current) onCompleteRef.current();
-            }, autoDismissMs);
+            dismissTimerRef.current = setTimeout(triggerComplete, autoDismissMs);
           } else {
-            hapticTickerStep(current, safeTotalQuota);
+            hapticTickerStep(current, totalVal);
           }
         } else {
           current += 1;
-          if (current >= safeTarget) {
-            current = safeTarget;
+          if (current >= endVal) {
+            current = endVal;
             clearInterval(timerRef.current);
             setIsDoneTicking(true);
-            hapticTickerStep(current, safeTotalQuota);
+            hapticTickerStep(current, totalVal);
             setTimeout(() => hapticSuccess(), 90);
-            dismissTimerRef.current = setTimeout(() => {
-              if (onCompleteRef.current) onCompleteRef.current();
-            }, autoDismissMs);
+            dismissTimerRef.current = setTimeout(triggerComplete, autoDismissMs);
           } else {
-            hapticTickerStep(current, safeTotalQuota);
+            hapticTickerStep(current, totalVal);
           }
         }
         setCurrentValue(Number(current.toFixed(1)));
@@ -182,7 +194,7 @@ const AppleBalanceTicker = ({
       if (timerRef.current) clearInterval(timerRef.current);
       if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
     };
-  }, [safeInitial, safeTarget, diff, isOffice, autoDismissMs, safeTotalQuota]);
+  }, [diff, isOffice, autoDismissMs]);
 
   // Color & Theme calculations based on the live current value
   const isLop = actionType === 'lop' || leaveType === 'lop';

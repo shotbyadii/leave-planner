@@ -561,9 +561,9 @@ export function useLeaveManagement({
         }
       }
 
-      for (const d of workingDatesToBook) {
-        await addLeave(d, leaveType, details.note || planName, planId, 1, currentUser?.id);
-      }
+      await Promise.all(
+        workingDatesToBook.map(d => addLeave(d, leaveType, details.note || planName, planId, 1, currentUser?.id))
+      );
       await loadLeaves();
     } else if (action === 'stage_leave') {
       const lType = (details.leaveType || 'pl').toLowerCase();
@@ -583,24 +583,24 @@ export function useLeaveManagement({
         return;
       }
 
-      for (const d of finalDates) {
-        await addLeave(d, lType, details.note || 'Leave', null, 1, currentUser?.id);
-      }
+      await Promise.all(
+        finalDates.map(d => addLeave(d, lType, details.note || 'Leave', null, 1, currentUser?.id))
+      );
       await loadLeaves();
     } else if (action === 'log_wfh') {
       const datesToBook = Array.isArray(details.dates) && details.dates.length > 0
         ? details.dates
         : (details.startDate ? [details.startDate] : []);
 
-      for (const d of datesToBook) {
-        await addLeave(d, 'wfh', details.note || 'Work From Home', null, 1, currentUser?.id);
-      }
+      await Promise.all(
+        datesToBook.map(d => addLeave(d, 'wfh', details.note || 'Work From Home', null, 1, currentUser?.id))
+      );
       await loadLeaves();
     } else if (action === 'cancel_leave' || action === 'delete_leave') {
       const datesToCancel = details.dates || (details.startDate ? [details.startDate] : []);
-      for (const d of datesToCancel) {
-        await removeLeave(d, currentUser?.id);
-      }
+      await Promise.all(
+        datesToCancel.map(d => removeLeave(d, currentUser?.id))
+      );
       if (details.planId) {
         await deleteLeavePlan(details.planId, currentUser?.id);
       } else if (details.planName) {

@@ -93,9 +93,9 @@ export const getStoredHolidays = () => {
 };
 
 /**
- * Save holidays locally and sync to Supabase `company_holidays` table.
+ * Save holidays locally and sync to Supabase `company_holidays` table (scoped by user_id and year).
  */
-export const saveStoredHolidays = async (holidays) => {
+export const saveStoredHolidays = async (holidays, targetYear = null) => {
   if (typeof window === 'undefined') return;
   const deduped = deduplicateHolidays(holidays);
 
@@ -107,29 +107,48 @@ export const saveStoredHolidays = async (holidays) => {
     console.error('Failed to save holidays to localStorage:', err);
   }
 
-  // 2. Sync to Supabase in background
+  // 2. Sync to Supabase in background (explicitly scoped to authenticated user_id & year)
   try {
-    // Delete existing holidays and insert current full list for clean sync
-    const { error: deleteError } = await supabase
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id || null;
+    if (!userId) return;
+
+    const scopedList = targetYear
+      ? deduped.filter(h => typeof h.date === 'string' && h.date.startsWith(`${targetYear}-`))
+      : deduped;
+
+    let deleteQuery = supabase
       .from('company_holidays')
       .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000'); // delete all
+      .eq('user_id', userId);
 
+    if (targetYear) {
+      deleteQuery = deleteQuery.eq('year', Number(targetYear));
+    }
+
+    const { error: deleteError } = await deleteQuery;
     if (deleteError) {
       console.warn('Supabase holiday delete warning:', deleteError);
     }
 
-    if (deduped.length > 0) {
-      const rowsToInsert = deduped.map(h => ({
-        id: h.id || `custom-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-        date: h.date,
-        name: h.name,
-        type: h.type || 'public'
-      }));
+    if (scopedList.length > 0) {
+      const rowsToInsert = scopedList.map(h => {
+        const rowYear = Number(String(h.date || '').slice(0, 4)) || new Date().getFullYear();
+        const baseId = h.id || `custom-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
+        const scopedId = String(baseId).startsWith(`${userId}-`) ? baseId : `${userId}-${rowYear}-${baseId}`;
+        return {
+          id: scopedId,
+          user_id: userId,
+          year: rowYear,
+          date: h.date,
+          name: h.name,
+          type: h.type || 'public'
+        };
+      });
 
       const { error: insertError } = await supabase
         .from('company_holidays')
-        .upsert(rowsToInsert);
+        .upsert(rowsToInsert, { onConflict: 'id' });
 
       if (insertError) {
         console.warn('Supabase holiday insert warning:', insertError);
@@ -141,13 +160,18 @@ export const saveStoredHolidays = async (holidays) => {
 };
 
 /**
- * Load holidays from Supabase into localStorage on app startup
+ * Load year-specific holidays from Supabase into localStorage on app startup
  */
 export const loadHolidaysFromSupabase = async () => {
   try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const userId = session?.user?.id || null;
+    if (!userId) return getStoredHolidays();
+
     const { data, error } = await supabase
       .from('company_holidays')
       .select('*')
+      .eq('user_id', userId)
       .order('date', { ascending: true });
 
     if (error) {
@@ -158,13 +182,19 @@ export const loadHolidaysFromSupabase = async () => {
     if (data && data.length > 0) {
       const formatted = deduplicateHolidays(data.map(h => ({
         id: h.id,
+        year: h.year || (h.date ? Number(String(h.date).slice(0, 4)) : new Date().getFullYear()),
         date: h.date,
         name: h.name,
         type: h.type || 'public'
       })));
 
-      saveStoredHolidays(formatted);
-      return formatted;
+      // Merge with defaults for any year not yet customized in DB (e.g. 2027)
+      const has2027 = formatted.some(h => h.date?.startsWith('2027-'));
+      const merged = has2027 ? formatted : deduplicateHolidays([...formatted, ...defaultPublicHolidays2027]);
+
+      localStorage.setItem(STORAGE_KEY_HOLIDAYS, JSON.stringify(merged));
+      window.dispatchEvent(new CustomEvent('company_holidays_updated', { detail: merged }));
+      return merged;
     }
   } catch (err) {
     console.error('Error fetching company_holidays from Supabase:', err);

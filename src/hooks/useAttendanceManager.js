@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { isHoliday, isWeekend } from '../data/holidays';
 import { addLeave } from '../services/leaveService';
 import { LOP_CONFIG } from '../services/leaveConfigService';
@@ -37,6 +37,7 @@ export function useAttendanceManager({
   const [hasPromptedWfh, setHasPromptedWfh] = useState(false);
   const [wfhPromptHour, setWfhPromptHour] = useState(() => localStorage.getItem('wfh_prompt_hour') || '12');
   const [attendanceCatchupMode, setAttendanceCatchupMode] = useState(() => localStorage.getItem('attendance_catchup_mode') || 'multi_day');
+  const hasCheckedSessionPromptRef = useRef(false);
 
   const getTodayStr = () => {
     if (import.meta.env.DEV && devDateStr) return devDateStr;
@@ -44,7 +45,7 @@ export function useAttendanceManager({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   };
 
-  const checkAndTriggerAttendancePrompt = () => {
+  const checkAndTriggerAttendancePrompt = (allowAutoOpen = false) => {
     const todayStr = getTodayStr();
     if (isHoliday(todayStr, holidays) || isWeekend(todayStr)) return;
 
@@ -64,8 +65,8 @@ export function useAttendanceManager({
     const currentHour = now.getHours();
     const targetHour = parseInt(wfhPromptHour, 10) || 12;
 
-    // Daily Check-in Prompt
-    if (!hasLogToday && currentHour >= targetHour && !hasPromptedWfh) {
+    // Daily Check-in Prompt (only auto-open on initial session load / refresh, never mid-session when deleting leaves)
+    if (allowAutoOpen && !hasLogToday && currentHour >= targetHour && !hasPromptedWfh) {
       if (attendanceCatchupMode === 'multi_day' && missingDays.length > 0) {
         setMissingAttendanceDays(missingDays);
         setWfhTargetDate(missingDays[0]);
@@ -94,8 +95,8 @@ export function useAttendanceManager({
         showAttendanceReminderNotification({ dateStr: todayStr, userId: currentUser?.id });
         localStorage.setItem(followUpPromptKey, 'true');
 
-        // Also prompt the attendance modal again if user is actively using the app
-        if (!wfhModalOpen) {
+        // Also prompt the attendance modal only if this is the initial session check
+        if (allowAutoOpen && !wfhModalOpen) {
           setWfhTargetDate(todayStr);
           setWfhModalOpen(true);
         }
@@ -167,7 +168,11 @@ export function useAttendanceManager({
   useEffect(() => {
     if (!isLeavesLoaded) return;
 
-    checkAndTriggerAttendancePrompt();
+    const isInitialSessionCheck = !hasCheckedSessionPromptRef.current;
+    if (isInitialSessionCheck) {
+      hasCheckedSessionPromptRef.current = true;
+    }
+    checkAndTriggerAttendancePrompt(isInitialSessionCheck);
 
     const handleSyncAndCheck = async () => {
       // Drain any offline/background attendance logged from notifications
@@ -186,7 +191,7 @@ export function useAttendanceManager({
       if (currentUser?.id || isDemoMode) {
         if (loadLeaves) await loadLeaves(currentUser);
       }
-      checkAndTriggerAttendancePrompt();
+      checkAndTriggerAttendancePrompt(false);
     };
 
     const intervalId = setInterval(handleSyncAndCheck, 30000);

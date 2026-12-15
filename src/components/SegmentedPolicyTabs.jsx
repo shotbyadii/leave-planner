@@ -187,22 +187,65 @@ export const SegmentedPolicyTabs = ({
   );
 };
 
+const DEFAULT_TAB_ORDER = ['annual', 'special', 'remote', 'monthly', 'quotas', 'ai', 'holidays', 'backup'];
+
+export const tabSlideVariants = {
+  enter: (dir) => ({
+    x: dir > 0 ? 28 : -28,
+    opacity: 0
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] }
+  },
+  exit: (dir) => ({
+    x: dir > 0 ? -28 : 28,
+    opacity: 0,
+    transition: { duration: 0.14, ease: [0.32, 0.72, 0, 1] }
+  })
+};
+
+export function useTabDirection(activeKey, tabOrder = DEFAULT_TAB_ORDER) {
+  const prevKeyRef = React.useRef(activeKey);
+  const directionRef = React.useRef(1);
+  if (prevKeyRef.current !== activeKey) {
+    const prevIdx = tabOrder.indexOf(prevKeyRef.current);
+    const nextIdx = tabOrder.indexOf(activeKey);
+    directionRef.current = (prevIdx !== -1 && nextIdx !== -1) ? (nextIdx > prevIdx ? 1 : -1) : 1;
+    prevKeyRef.current = activeKey;
+  }
+  return directionRef.current;
+}
+
 /**
- * Animated Container that smoothly morphs in height when tabs change.
- * Prevents abrupt height cuts and applies fluid crossfade transitions.
+ * Animated Container that smoothly morphs in height when tabs change
+ * and shifts internal elements horizontally left/right like the focused calendar month switcher.
  */
 export const MorphingTabContent = ({
   activeKey,
   children,
   className = '',
-  minHeight = 'auto'
+  minHeight = 'auto',
+  tabOrder = null,
+  direction = undefined
 }) => {
   const containerRef = React.useRef(null);
   const [height, setHeight] = React.useState('auto');
 
+  const order = tabOrder || DEFAULT_TAB_ORDER;
+  const prevKeyRef = React.useRef(activeKey);
+  const directionRef = React.useRef(1);
+  if (prevKeyRef.current !== activeKey) {
+    const prevIdx = order.indexOf(prevKeyRef.current);
+    const nextIdx = order.indexOf(activeKey);
+    directionRef.current = (prevIdx !== -1 && nextIdx !== -1) ? (nextIdx > prevIdx ? 1 : -1) : 1;
+    prevKeyRef.current = activeKey;
+  }
+  const dir = direction !== undefined ? direction : directionRef.current;
+
   React.useLayoutEffect(() => {
     if (containerRef.current) {
-      // Set initial height immediately if measured
       if (containerRef.current.offsetHeight) {
         setHeight(containerRef.current.offsetHeight);
       }
@@ -222,18 +265,19 @@ export const MorphingTabContent = ({
     <motion.div
       data-testid="morphing-tab-content"
       animate={{ height }}
-      transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+      transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
       className={`w-full overflow-hidden ${className}`}
       style={{ minHeight }}
     >
       <div ref={containerRef} className="w-full py-1 px-1">
-        <AnimatePresence mode="popLayout" initial={false}>
+        <AnimatePresence mode="wait" custom={dir} initial={false}>
           <motion.div
             key={activeKey}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+            custom={dir}
+            variants={tabSlideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
             className="w-full"
           >
             {children}

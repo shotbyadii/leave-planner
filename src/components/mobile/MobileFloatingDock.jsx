@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import MobileLeaveDetailSheet from './MobileLeaveDetailSheet';
 import MobileProfileSheet from './MobileProfileSheet';
@@ -125,6 +125,24 @@ export default function MobileFloatingDock({
   const isCompactAi = isMobileAiOpen && mobileAiMode === 'compact';
   const isSelectionActive = (selectionStart !== null || previewDates.length > 0) && !isAiPreview;
 
+  // Measure dock inner content height so the dock morphs strictly along the vertical axis (no FLIP horizontal/diagonal drag)
+  const dockContentRef = useRef(null);
+  const [dockHeight, setDockHeight] = useState('auto');
+
+  useLayoutEffect(() => {
+    const el = dockContentRef.current;
+    if (!el) return;
+    if (el.offsetHeight > 0) setDockHeight(el.offsetHeight);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const h = entry.target.offsetHeight;
+        if (h > 0) setDockHeight(h);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <>
       {/* Mobile Drawer Backdrop overlay */}
@@ -156,9 +174,9 @@ export default function MobileFloatingDock({
       >
         <motion.div
           id="mobile-floating-dock"
-          layout="size"
+          animate={{ height: dockHeight }}
+          transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
           style={{ transformOrigin: 'bottom center' }}
-          transition={{ layout: { duration: 0.26, ease: [0.32, 0.72, 0, 1] } }}
           className={`pointer-events-auto overflow-hidden border border-border/80 backdrop-blur-2xl origin-bottom transition-[border-radius,background-color,box-shadow,width,max-width] duration-200 shadow-[0_12px_40px_-5px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.95)] ${
             isExpandedDock
               ? 'w-full rounded-[28px] bg-card/95 dark:bg-card/95 flex flex-col'
@@ -169,6 +187,7 @@ export default function MobileFloatingDock({
                   : 'w-full max-w-sm rounded-[28px] bg-card/95 dark:bg-card/95'
           }`}
         >
+          <div ref={dockContentRef} className="w-full">
           <AnimatePresence mode="wait">
             {/* ── 1. EXISTING LEAVE DETAIL STATE ── */}
             {viewingLeave && !isMobileMenuOpen && (
@@ -417,6 +436,7 @@ export default function MobileFloatingDock({
               />
             )}
           </AnimatePresence>
+          </div>
         </motion.div>
       </div>
     </>

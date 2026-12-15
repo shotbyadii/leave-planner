@@ -175,16 +175,27 @@ export default function MobileLeaveBookingSheet({
                   className="w-full"
                 />
 
-                {mobileModalTierTab === 'annual' && isAnnualBankDepleted && (
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-700 dark:text-zinc-300 text-xs">
-                    <AlertCircle size={14} className="text-zinc-500 flex-shrink-0" />
-                    <span className="text-[11px] leading-tight">
-                      {totalAnnualBankRemaining === 0.5 
-                        ? "0.5 days remaining in annual bank. You can use it or take Unpaid Leave (LOP)."
-                        : "Annual bank depleted. Unpaid Leave (LOP) fallback active."}
-                    </span>
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {mobileModalTierTab === 'annual' && isAnnualBankDepleted && (
+                    <motion.div
+                      key="mobile-lop-banner"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-700 dark:text-zinc-300 text-xs">
+                        <AlertCircle size={14} className="text-zinc-500 flex-shrink-0" />
+                        <span className="text-[11px] leading-tight">
+                          {totalAnnualBankRemaining === 0.5 
+                            ? "0.5 days remaining in annual bank. You can use it or take Unpaid Leave (LOP)."
+                            : "Annual bank depleted. Unpaid Leave (LOP) fallback active."}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <MorphingTabContent activeKey={mobileModalTierTab}>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-1.5 pb-2">
@@ -243,11 +254,11 @@ export default function MobileLeaveBookingSheet({
                               if (isTutorialActive && tutorialStepIndex === 4 && setTutorialStepIndex) setTutorialStepIndex(5);
                             }
                           }}
-                          className={`py-2.5 px-2 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1 relative ${
+                          className={`py-2.5 px-2 rounded-2xl border-2 transition-all duration-150 flex flex-col items-center justify-center gap-1 relative ${
                             isDisabled
                               ? 'opacity-35 cursor-not-allowed pointer-events-none bg-muted/20 border-dashed border-border/50 text-muted-foreground'
                               : isActive
-                                ? `${theme.border} bg-muted/70 dark:bg-slate-900/90 text-foreground shadow-md ring-2 ring-primary/20 scale-[1.01] cursor-pointer`
+                                ? `${theme.border} bg-muted/70 dark:bg-slate-900/90 text-foreground shadow-sm ring-2 ring-primary/25 cursor-pointer`
                                 : 'border-border/70 bg-card/60 text-muted-foreground opacity-80 hover:opacity-100 hover:text-foreground cursor-pointer'
                           }`}
                         >
@@ -272,41 +283,49 @@ export default function MobileLeaveBookingSheet({
                 </MorphingTabContent>
               </div>
 
-              {/* Desktop-like Duration Selector for Single-Day Bookings */}
-              {allowsHalfDayMobile && previewDates.length === 1 && (
-                <div className="p-3 bg-muted/40 border border-border/80 rounded-2xl flex items-center justify-between gap-3 animate-in fade-in duration-200">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold text-foreground">Booking Duration</span>
-                    <span className="text-[10px] font-mono text-muted-foreground">Select leave duration</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-border/80">
-                    <button
-                      type="button"
-                      onClick={() => setMobileDuration(1)}
-                      disabled={mobileLeaveType !== 'lop' && selectedMobileBal < 1}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ${
-                        mobileDuration === 1 
-                          ? 'bg-primary text-primary-foreground shadow-xs' 
-                          : 'text-muted-foreground hover:text-foreground'
-                      } ${mobileLeaveType !== 'lop' && selectedMobileBal < 1 ? 'opacity-30 cursor-not-allowed pointer-events-none' : ''}`}
-                    >
-                      Full Day (1.0)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMobileDuration(0.5)}
-                      disabled={mobileLeaveType !== 'lop' && selectedMobileBal < 0.5}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer ${
-                        mobileDuration === 0.5 
-                          ? 'bg-primary text-primary-foreground shadow-xs' 
-                          : 'text-muted-foreground hover:text-foreground'
-                      } ${mobileLeaveType !== 'lop' && selectedMobileBal < 0.5 ? 'opacity-30 cursor-not-allowed pointer-events-none' : ''}`}
-                    >
-                      Half Day (0.5)
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* Smoothly animated Duration Selector for Single-Day Bookings */}
+              <AnimatePresence initial={false}>
+                {allowsHalfDayMobile && previewDates.length === 1 && (
+                  <motion.div
+                    key="mobile-booking-duration"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="p-3 bg-muted/40 border border-border/80 rounded-2xl flex items-center justify-between gap-3">
+                      <div className="flex flex-col">
+                        <span className="text-xs font-bold text-foreground">Booking Duration</span>
+                        <span className="text-[10px] font-mono text-muted-foreground">Select leave duration</span>
+                      </div>
+                      <div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-border/80 relative">
+                        {[
+                          { val: 1, label: 'Full Day (1.0)', disabled: mobileLeaveType !== 'lop' && selectedMobileBal < 1 },
+                          { val: 0.5, label: 'Half Day (0.5)', disabled: mobileLeaveType !== 'lop' && selectedMobileBal < 0.5 }
+                        ].map((opt) => {
+                          const isSelectedDur = mobileDuration === opt.val;
+                          return (
+                            <button
+                              key={opt.val}
+                              type="button"
+                              onClick={() => setMobileDuration(opt.val)}
+                              disabled={opt.disabled}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-all duration-150 cursor-pointer ${
+                                isSelectedDur
+                                  ? 'bg-primary text-primary-foreground shadow-xs'
+                                  : 'text-muted-foreground hover:text-foreground'
+                              } ${opt.disabled ? 'opacity-30 cursor-not-allowed pointer-events-none' : ''}`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div>
                 <label className="text-[10px] font-bold font-mono text-muted-foreground uppercase tracking-widest mb-1.5 block">Note (Optional)</label>
