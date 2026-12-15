@@ -9,11 +9,12 @@
 
 # Leave Vault (Leave Planner)
 
-### Corporate leave planner, WFH attendance tracker, and holiday optimizer.
+### Corporate leave planner, WFH attendance tracker, and holiday optimizer — built with [Google Antigravity](https://antigravity.google).
 
 <br/>
 
 [![Live Application](https://img.shields.io/badge/Live_App-sba--leaveplanner.vercel.app-10b981?style=for-the-badge&logo=vercel&logoColor=white&labelColor=0d1117)](https://sba-leaveplanner.vercel.app)
+[![Built with Antigravity](https://img.shields.io/badge/Built_with-Google_Antigravity-4285F4?style=for-the-badge&logo=google&logoColor=white&labelColor=0d1117)](https://antigravity.google)
 [![Release v0.9.6](https://img.shields.io/badge/Release-v0.9.6-3b82f6?style=for-the-badge&labelColor=0d1117)](https://github.com/shotbyadii/leave-planner/releases/tag/v0.9.6)
 [![React 19](https://img.shields.io/badge/React-19.2-61dafb?style=for-the-badge&logo=react&logoColor=black&labelColor=0d1117)](https://react.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_Database-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white&labelColor=0d1117)](https://supabase.com)
