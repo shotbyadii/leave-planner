@@ -1,5 +1,5 @@
 // Service Worker for Leave Vault PWA Installation, Auto-Update & Offline Support
-const CACHE_NAME = 'leave-vault-v0.9.2';
+const CACHE_NAME = 'leave-vault-v0.9.4';
 
 // IndexedDB Helper for Background Offline/Notification Attendance
 const IDB_NAME = 'leave-vault-db';

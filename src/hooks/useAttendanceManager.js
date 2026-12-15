@@ -242,8 +242,14 @@ export function useAttendanceManager({
     localStorage.setItem(`attendance_logged_${targetDate}`, statusType);
 
     const note = isWfh ? 'Work From Home' : (isOffice ? 'In-Office' : (isLop ? 'Unpaid Leave (LOP)' : (activeCfg?.name || leaveNames[statusType] || statusType.toUpperCase())));
-    await addLeave(targetDate, statusType, note, null, 1, currentUser?.id);
-    if (loadLeaves) await loadLeaves();
+    const addResult = await addLeave(targetDate, statusType, note, null, 1, currentUser?.id);
+    if (addResult && addResult.success === false) {
+      console.error('[useAttendanceManager] Failed to persist attendance:', addResult.error);
+      localStorage.removeItem(`attendance_logged_${targetDate}`);
+      if (loadLeaves) await loadLeaves(currentUser);
+      return addResult;
+    }
+    if (loadLeaves) await loadLeaves(currentUser);
 
     // Check WFH Quota Threshold
     if (isWfh) {

@@ -158,7 +158,10 @@ Deno.serve(async (req: Request) => {
         };
 
         try {
-          const res = await webpush.sendNotification(pushSubscription, testPayload);
+          const res = await webpush.sendNotification(pushSubscription, testPayload, {
+            urgency: "high",
+            TTL: 86400
+          });
           results.push({ endpoint: sub.endpoint, status: res.statusCode || 201 });
         } catch (err: any) {
           if (err.statusCode === 404 || err.statusCode === 410) {
@@ -299,7 +302,10 @@ Deno.serve(async (req: Request) => {
         };
 
         try {
-          const res = await webpush.sendNotification(pushSubscription, payload);
+          const res = await webpush.sendNotification(pushSubscription, payload, {
+            urgency: "high",
+            TTL: 86400
+          });
           sent.push({
             endpoint: sub.endpoint,
             user_id: sub.user_id,

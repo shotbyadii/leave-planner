@@ -147,6 +147,8 @@ export default function App() {
     return () => window.removeEventListener('company_holidays_updated', handleHolidaysUpdated);
   }, []);
 
+  const syncProfileRef = useRef(null);
+
   // ── HOOK 1: AUTHENTICATION & PROFILE ──
   const {
     currentUser,
@@ -174,6 +176,7 @@ export default function App() {
     handleEnterDemoMode
   } = useAuthUser({
     setOnboardingOpen,
+    onSyncProfile: (profile, user) => syncProfileRef.current?.(profile, user),
     loadLeaves: (user) => leaveManager.loadLeaves(user),
     onLeavesReset: () => {
       leaveManager.setBookedDates([]);
@@ -227,6 +230,7 @@ export default function App() {
     isAnnualBankDepleted,
     isLopActive,
     loadLeaves,
+    syncProfileConfig,
     handleSaveSettings,
     handleReset,
     handleDeleteLeave,
@@ -275,6 +279,15 @@ export default function App() {
       bookingManager.setMobileConfirmOpen(true);
     }
   });
+
+  // Keep ref updated so useAuthUser profile sync always updates leaveConfigs & attendance settings across devices
+  syncProfileRef.current = (profile) => {
+    syncProfileConfig(profile);
+    if (profile?.wfh_prompt_hour) {
+      setWfhPromptHour(String(profile.wfh_prompt_hour));
+      localStorage.setItem('wfh_prompt_hour', String(profile.wfh_prompt_hour));
+    }
+  };
 
   // ── HOOK 4: MOBILE BOOKING & TICKER ──
   const bookingManager = useMobileBooking({

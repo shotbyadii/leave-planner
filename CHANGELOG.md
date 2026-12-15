@@ -2,6 +2,23 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.4] - 2026-12-15
+### Added
+- **App Version Tag in Settings**:
+  - Injected `__APP_VERSION__` from `package.json` in [`vite.config.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/vite.config.js) and displayed a `v0.9.4` version badge in both Desktop ([`SettingsModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SettingsModal.jsx)) and Mobile ([`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx)) settings for quick PWA version cross-checking.
+
+### Fixed
+- **WFH Check-in & Mobile Ticker Hang**:
+  - Hardened [`AppleBalanceTicker.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/AppleBalanceTicker.jsx) with finite-number coercion so non-numeric quota inputs can never stall the ticker interval.
+  - Cleared `selectedAction` immediately on completion in [`WfhCheckinModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/WfhCheckinModal.jsx), checked `addLeave` persistence in [`useAttendanceManager.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useAttendanceManager.js) (reverting `attendance_logged_<date>` on failure), and wrapped `handleMobileTickerComplete` in `try/finally` in [`useMobileBooking.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useMobileBooking.js) so mobile sheets never get stuck on the animation card.
+- **Cross-Device Special Benefits / Menstrual Leave Sync**:
+  - Wired `onSyncProfile` in [`App.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/App.jsx) to `syncProfileConfig` in [`useLeaveManagement.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useLeaveManagement.js) so `leave_configs` (including enabled Special Benefits like Menstrual Leave), quotas, names, colors, and `wfh_prompt_hour` sync from Supabase profiles onto new/mobile devices.
+- **iOS Push Delivery Latency & PWA Cache Sync**:
+  - Added `{ urgency: "high", TTL: 86400 }` to `webpush.sendNotification` in [`supabase/functions/send-push/index.ts`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/supabase/functions/send-push/index.ts) so APNs delivers background Web Push immediately instead of throttling/batching.
+  - Bumped `CACHE_NAME` to `leave-vault-v0.9.4` in [`public/sw.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/sw.js) and added `Cache-Control: no-cache, no-store, must-revalidate` headers for `/sw.js` and `/manifest.webmanifest` in [`vercel.json`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/vercel.json).
+
+---
+
 ## [v0.9.3] - 2026-12-11
 ### Added
 - **Compliance & Legal Pages**:

@@ -102,7 +102,11 @@ const AppleBalanceTicker = ({
   onComplete,
   autoDismissMs = 1600
 }) => {
-  const [currentValue, setCurrentValue] = useState(initialValue);
+  const safeInitial = Number.isFinite(Number(initialValue)) ? Number(initialValue) : 0;
+  const safeTarget = Number.isFinite(Number(targetValue)) ? Number(targetValue) : safeInitial;
+  const safeTotalQuota = Number.isFinite(Number(totalQuota)) ? Number(totalQuota) : Math.max(1, safeInitial);
+
+  const [currentValue, setCurrentValue] = useState(safeInitial);
   const [isDoneTicking, setIsDoneTicking] = useState(false);
   const timerRef = useRef(null);
   const dismissTimerRef = useRef(null);
@@ -110,21 +114,23 @@ const AppleBalanceTicker = ({
   onCompleteRef.current = onComplete;
 
   const isOffice = actionType === 'office';
-  const diff = Math.abs(initialValue - targetValue);
+  const diff = Math.abs(safeInitial - safeTarget);
 
   // Adaptive ticker countdown sequence
   useEffect(() => {
-    setCurrentValue(initialValue);
+    setCurrentValue(safeInitial);
     setIsDoneTicking(false);
 
     if (isOffice || diff === 0) {
-      setCurrentValue(targetValue);
+      setCurrentValue(safeTarget);
       setIsDoneTicking(true);
       hapticYes();
       dismissTimerRef.current = setTimeout(() => {
         if (onCompleteRef.current) onCompleteRef.current();
       }, autoDismissMs);
-      return;
+      return () => {
+        if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
+      };
     }
 
     // Determine adaptive step duration
@@ -132,39 +138,39 @@ const AppleBalanceTicker = ({
     // Multi step (e.g. 15 -> 10, diff 5): adaptive stepping ~110-240ms per step
     const stepDuration = diff === 1 ? 550 : Math.max(110, Math.min(240, 900 / diff));
     
-    let current = initialValue;
-    const isDecrement = initialValue > targetValue;
+    let current = safeInitial;
+    const isDecrement = safeInitial > safeTarget;
 
     // Small initial delay so user perceives the starting number before the roll
     const startDelay = setTimeout(() => {
       timerRef.current = setInterval(() => {
         if (isDecrement) {
           current -= (diff < 1 ? 0.5 : 1);
-          if (current <= targetValue) {
-            current = targetValue;
+          if (current <= safeTarget) {
+            current = safeTarget;
             clearInterval(timerRef.current);
             setIsDoneTicking(true);
-            hapticTickerStep(current, totalQuota);
+            hapticTickerStep(current, safeTotalQuota);
             setTimeout(() => hapticSuccess(), 90);
             dismissTimerRef.current = setTimeout(() => {
               if (onCompleteRef.current) onCompleteRef.current();
             }, autoDismissMs);
           } else {
-            hapticTickerStep(current, totalQuota);
+            hapticTickerStep(current, safeTotalQuota);
           }
         } else {
           current += 1;
-          if (current >= targetValue) {
-            current = targetValue;
+          if (current >= safeTarget) {
+            current = safeTarget;
             clearInterval(timerRef.current);
             setIsDoneTicking(true);
-            hapticTickerStep(current, totalQuota);
+            hapticTickerStep(current, safeTotalQuota);
             setTimeout(() => hapticSuccess(), 90);
             dismissTimerRef.current = setTimeout(() => {
               if (onCompleteRef.current) onCompleteRef.current();
             }, autoDismissMs);
           } else {
-            hapticTickerStep(current, totalQuota);
+            hapticTickerStep(current, safeTotalQuota);
           }
         }
         setCurrentValue(Number(current.toFixed(1)));
@@ -176,7 +182,7 @@ const AppleBalanceTicker = ({
       if (timerRef.current) clearInterval(timerRef.current);
       if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
     };
-  }, [initialValue, targetValue, diff, isOffice, autoDismissMs, totalQuota]);
+  }, [safeInitial, safeTarget, diff, isOffice, autoDismissMs, safeTotalQuota]);
 
   // Color & Theme calculations based on the live current value
   const isLop = actionType === 'lop' || leaveType === 'lop';

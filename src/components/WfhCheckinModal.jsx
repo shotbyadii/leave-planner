@@ -254,8 +254,8 @@ const WfhCheckinModal = ({
   const wfhConfig = Array.isArray(leaveConfigs)
     ? leaveConfigs.find(c => c.id === 'wfh')
     : null;
-  const isWfhEnabled = wfhConfig ? wfhConfig.enabled : true;
-  const effectiveMaxWfh = wfhConfig ? wfhConfig.quota : maxWfh;
+  const isWfhEnabled = wfhConfig ? wfhConfig.enabled !== false : true;
+  const effectiveMaxWfh = Number.isFinite(Number(wfhConfig?.quota)) ? Number(wfhConfig.quota) : (Number(maxWfh) || 10);
   const maxConsecutiveWfh = wfhConfig?.constraints?.maxConsecutive || null;
 
   // Newly logged WFH in current session not yet synced into bookedDates
@@ -555,6 +555,10 @@ const WfhCheckinModal = ({
 
   const handleActionComplete = (status) => {
     const completedDate = activeDateStr;
+    // Clear selectedAction immediately so card never stays stuck on the animation view
+    setSelectedAction(null);
+    setShowQuickLeaves(false);
+
     // Immediately record optimistic status before moving to next card so swiped card reflects updated status
     setSessionMarkedStatus(prev => ({
       ...prev,
@@ -562,7 +566,9 @@ const WfhCheckinModal = ({
     }));
 
     if (onSelectStatus) {
-      onSelectStatus(status, completedDate);
+      Promise.resolve(onSelectStatus(status, completedDate)).catch((err) => {
+        console.warn('[WfhCheckinModal] onSelectStatus error:', err);
+      });
     }
     // If there are more cards after this one, advance index, else close
     if (activeCardIndex < effectiveDayStack.length - 1) {
@@ -571,10 +577,8 @@ const WfhCheckinModal = ({
       setIsDragging(false);
       setDragDeltaX(0);
       setActiveCardIndex(prev => prev + 1);
-      setSelectedAction(null);
-      setShowQuickLeaves(false);
     } else {
-      onClose();
+      onClose?.();
     }
   };
 

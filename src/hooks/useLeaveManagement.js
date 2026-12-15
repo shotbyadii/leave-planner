@@ -618,6 +618,67 @@ export function useLeaveManagement({
     setHoveredSuggestion(null);
   };
 
+  const syncProfileConfig = useCallback((profile) => {
+    if (!profile) return;
+
+    const legacyQuotas = {
+      pl: profile.quota_pl !== undefined && profile.quota_pl !== null ? Number(profile.quota_pl) : parseInt(localStorage.getItem('quota_pl') || '15', 10),
+      el: profile.quota_el !== undefined && profile.quota_el !== null ? Number(profile.quota_el) : parseInt(localStorage.getItem('quota_el') || '10', 10),
+      rh: profile.quota_rh !== undefined && profile.quota_rh !== null ? Number(profile.quota_rh) : parseInt(localStorage.getItem('quota_rh') || '1', 10),
+      wfh: profile.quota_wfh !== undefined && profile.quota_wfh !== null ? Number(profile.quota_wfh) : parseInt(localStorage.getItem('quota_wfh') || '10', 10),
+    };
+
+    localStorage.setItem('quota_pl', String(legacyQuotas.pl));
+    localStorage.setItem('quota_el', String(legacyQuotas.el));
+    localStorage.setItem('quota_rh', String(legacyQuotas.rh));
+    localStorage.setItem('quota_wfh', String(legacyQuotas.wfh));
+
+    const nextNames = profile.leave_names && typeof profile.leave_names === 'object'
+      ? { ...leaveNames, ...profile.leave_names }
+      : leaveNames;
+    const nextColors = profile.leave_colors && typeof profile.leave_colors === 'object'
+      ? { ...leaveColors, ...profile.leave_colors }
+      : leaveColors;
+
+    if (profile.leave_names && typeof profile.leave_names === 'object') {
+      setLeaveNames(nextNames);
+      localStorage.setItem('leave_names', JSON.stringify(nextNames));
+    }
+    if (profile.leave_colors && typeof profile.leave_colors === 'object') {
+      setLeaveColors(nextColors);
+      localStorage.setItem('leave_colors', JSON.stringify(nextColors));
+    }
+
+    const mergedConfigs = buildInitialLeaveConfigs({
+      storedConfigs: Array.isArray(profile.leave_configs) && profile.leave_configs.length > 0 ? profile.leave_configs : null,
+      legacyQuotas,
+      legacyNames: nextNames,
+      legacyColors: nextColors,
+    });
+
+    setLeaveConfigs(mergedConfigs);
+    localStorage.setItem('leave_configs', JSON.stringify(mergedConfigs));
+
+    setLeaves(prev => {
+      const next = { ...prev };
+      mergedConfigs.forEach(c => {
+        const clr = c.color || 'blue';
+        next[c.id] = {
+          ...(next[c.id] || {}),
+          total: c.quota,
+          used: next[c.id]?.used || 0,
+          label: c.name,
+          color: clr,
+          bg: getLeaveColor(clr).bg,
+          badge: getLeaveColor(clr).badge,
+          tier: c.tier,
+          deductsFromAnnual: c.deductsFromAnnual
+        };
+      });
+      return next;
+    });
+  }, [leaveNames, leaveColors]);
+
   return {
     leaveNames,
     setLeaveNames,
@@ -649,6 +710,7 @@ export function useLeaveManagement({
     isAnnualBankDepleted,
     isLopActive,
     loadLeaves,
+    syncProfileConfig,
     updateLeaveCounts,
     handleSaveSettings,
     handleReset,

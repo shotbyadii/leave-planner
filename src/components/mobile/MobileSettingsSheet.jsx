@@ -339,7 +339,15 @@ export default function MobileSettingsSheet({
         >
           <ChevronLeft size={18} />
         </button>
-        <span className="text-xs font-black uppercase tracking-wider text-foreground font-mono text-center flex-1 truncate px-2">App Settings</span>
+        <div className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2">
+          <span className="text-xs font-black uppercase tracking-wider text-foreground font-mono truncate">App Settings</span>
+          <span
+            data-testid="mobile-app-version"
+            className="text-[9px] font-bold font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border border-border/60 flex-shrink-0"
+          >
+            v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.9.4'}
+          </span>
+        </div>
         <button 
           onClick={onClose} 
           className="w-8 h-8 rounded-full bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer"

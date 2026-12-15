@@ -704,24 +704,37 @@ const SettingsModal = ({
 
           </div>
 
-          {/* Left Footer Action: Sign Out & Close (Desktop only) */}
-          <div className="hidden md:flex items-center gap-2 mt-4 pt-4 border-t border-border/60">
-            <button
-              type="button"
-              data-capability="sign-out"
-              onClick={() => { onClose(); if (onSignOut) onSignOut(); }}
-              className="flex-1 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <LogOut size={13} /> Sign Out
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2.5 text-muted-foreground hover:text-foreground bg-card hover:bg-muted rounded-xl transition-colors cursor-pointer"
-              title="Close Settings"
-            >
-              <X size={16} />
-            </button>
+          {/* Left Footer Action: Version Tag, Sign Out & Close (Desktop only) */}
+          <div className="hidden md:flex flex-col gap-2.5 mt-4 pt-4 border-t border-border/60">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 font-mono">
+                App Version
+              </span>
+              <span
+                data-testid="desktop-app-version"
+                className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-muted/80 text-muted-foreground border border-border/60"
+              >
+                v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.9.4'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-capability="sign-out"
+                onClick={() => { onClose(); if (onSignOut) onSignOut(); }}
+                className="flex-1 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <LogOut size={13} /> Sign Out
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2.5 text-muted-foreground hover:text-foreground bg-card hover:bg-muted rounded-xl transition-colors cursor-pointer"
+                title="Close Settings"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
         </div>

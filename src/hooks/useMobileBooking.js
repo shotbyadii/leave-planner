@@ -294,24 +294,29 @@ export function useMobileBooking({
   const handleMobileTickerComplete = useCallback(async () => {
     if (!mobileTickerData) return;
     const { dates, note, planName, durationPerDay, leaveType } = mobileTickerData;
-    let planId = null;
-    if (dates.length > 1) {
-      const plan = await createLeavePlan(planName || 'Untitled Plan', dates[0], dates[dates.length - 1], currentUser?.id);
-      planId = plan?.id || null;
-    }
-    for (const dateStr of dates) {
-      if (!isHoliday(dateStr) && !isWeekend(dateStr)) {
-        await addLeave(dateStr, leaveType, note, planId, durationPerDay, currentUser?.id);
+    try {
+      let planId = null;
+      if (dates.length > 1) {
+        const plan = await createLeavePlan(planName || 'Untitled Plan', dates[0], dates[dates.length - 1], currentUser?.id);
+        planId = plan?.id || null;
       }
+      for (const dateStr of dates) {
+        if (!isHoliday(dateStr) && !isWeekend(dateStr)) {
+          await addLeave(dateStr, leaveType, note, planId, durationPerDay, currentUser?.id);
+        }
+      }
+      if (loadLeaves) await loadLeaves(currentUser);
+    } catch (err) {
+      console.error('[useMobileBooking] Failed to complete mobile booking:', err);
+    } finally {
+      setPreviewDates([]);
+      setSelectionStart(null);
+      setMobileConfirmOpen(false);
+      setMobileNote('');
+      setMobileLeaveType('pl');
+      setMobileTickerData(null);
     }
-    if (loadLeaves) await loadLeaves();
-    setPreviewDates([]);
-    setSelectionStart(null);
-    setMobileConfirmOpen(false);
-    setMobileNote('');
-    setMobileLeaveType('pl');
-    setMobileTickerData(null);
-  }, [mobileTickerData, currentUser?.id, loadLeaves, setPreviewDates]);
+  }, [mobileTickerData, currentUser, loadLeaves, setPreviewDates]);
 
   return {
     selectionStart,
