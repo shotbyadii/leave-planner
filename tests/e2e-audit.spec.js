@@ -675,6 +675,8 @@ test.describe('Leave Planner Automated Verification Suite', () => {
         quota_el: 0,
         quota_rh: 0,
         quota_wfh: 10,
+        wfh_prompt_hour: '23',
+        attendance_catchup_mode: 'off',
         leave_configs: configs
       }));
 
@@ -684,7 +686,12 @@ test.describe('Leave Planner Automated Verification Suite', () => {
       localStorage.setItem('notif_prompt_dismissed', 'true');
       localStorage.setItem('pwa_prompt_dismissed_permanent', 'true');
       sessionStorage.setItem('pwa_session_prompted', 'true');
-      localStorage.setItem('wfh_prompt_hour', '99');
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      localStorage.setItem(`notif_daily_prompt_${todayIso}`, 'true');
+      localStorage.setItem(`notif_followup_reminder_${todayIso}`, 'true');
+      localStorage.setItem('wfh_prompt_hour', '23');
+      localStorage.setItem('attendance_catchup_mode', 'off');
       localStorage.setItem('leave_configs', JSON.stringify(configs));
     });
 
@@ -770,36 +777,36 @@ test.describe('Leave Planner Automated Verification Suite', () => {
       localStorage.setItem('ai_provider', 'gemini');
     });
 
-    // Return deterministic WFH action payload from mocked Gemini endpoint
-    await page.route('**/generativelanguage.googleapis.com/**', async route => {
+    // Return deterministic WFH action payload from mocked unified AI endpoint
+    const fulfillWfhPayload = async (route, isUnified = false) => {
       const now = new Date();
       const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       const dStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+      const payload = JSON.stringify({
+        reply: `I've staged Work From Home for ${dStr}.`,
+        action: 'log_wfh',
+        details: {
+          date: dStr,
+          startDate: dStr,
+          endDate: dStr,
+          dates: [dStr],
+          leaveType: 'wfh',
+          leaveDaysCost: 1
+        }
+      });
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
-          candidates: [{
-            content: {
-              parts: [{
-                text: JSON.stringify({
-                  reply: `I've staged Work From Home for ${dStr}.`,
-                  action: 'log_wfh',
-                  details: {
-                    date: dStr,
-                    startDate: dStr,
-                    endDate: dStr,
-                    dates: [dStr],
-                    leaveType: 'wfh',
-                    leaveDaysCost: 1
-                  }
-                })
-              }]
-            }
-          }]
-        })
+        body: JSON.stringify(
+          isUnified
+            ? { text: payload, model: 'llama-3.1-8b-instant' }
+            : { candidates: [{ content: { parts: [{ text: payload }] } }] }
+        )
       });
-    });
+    };
+
+    await page.route('**/functions/v1/ai-proxy**', route => fulfillWfhPayload(route, true));
+    await page.route('**/generativelanguage.googleapis.com/**', route => fulfillWfhPayload(route, false));
 
     await page.goto('/?demo=true', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(800);

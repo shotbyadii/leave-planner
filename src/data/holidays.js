@@ -79,11 +79,16 @@ export const getStoredHolidays = () => {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
         const deduped = deduplicateHolidays(parsed);
-        const has2027 = deduped.some(h => h.date?.startsWith('2027-'));
-        if (!has2027) {
-          return deduplicateHolidays([...deduped, ...defaultPublicHolidays2027]);
+        let merged = deduped;
+        const has2026 = merged.some(h => h.date?.startsWith('2026-'));
+        const has2027 = merged.some(h => h.date?.startsWith('2027-'));
+        if (!has2026) {
+          merged = deduplicateHolidays([...defaultPublicHolidays2026, ...merged]);
         }
-        return deduped;
+        if (!has2027) {
+          merged = deduplicateHolidays([...merged, ...defaultPublicHolidays2027]);
+        }
+        return merged;
       }
     }
   } catch (err) {

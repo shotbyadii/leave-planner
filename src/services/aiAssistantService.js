@@ -1,10 +1,21 @@
 /**
- * Gemini AI Assistant Service
- * Provides natural language trip planning, leave booking, WFH logging, and schedule intelligence.
+ * Unified AI Assistant Service
+ * Routes all chat and optimizer intelligence through the shared Edge-proxied
+ * open-source model (`unifiedAiClient.js`), while keeping the legacy client-side
+ * BYOK cloud API system separate and disabled internally.
  */
 import { publicHolidays, isWeekend, isHoliday } from '../data/holidays';
 import { findOptimalWindows } from '../utils/leaveOptimizer';
 import { parseNaturalLanguage } from '../utils/nlpParser';
+import {
+  LEGACY_CLOUD_AI_ENABLED,
+  UNIFIED_AI_MODEL,
+  UNIFIED_AI_MODEL_LABEL,
+  invokeUnifiedAi,
+  checkUnifiedAiHealth,
+} from './unifiedAiClient';
+
+export { LEGACY_CLOUD_AI_ENABLED, UNIFIED_AI_MODEL, UNIFIED_AI_MODEL_LABEL };
 
 export const extractDatesFromNaturalText = (text, todayStr = new Date().toISOString().split('T')[0]) => {
   if (!text || typeof text !== 'string') return null;
@@ -26,6 +37,63 @@ export const extractDatesFromNaturalText = (text, todayStr = new Date().toISOStr
   }
   if (/\btoday\b/i.test(msg)) {
     return { startDate: todayStr, endDate: todayStr, dates: [todayStr] };
+  }
+
+  // Recurring / upcoming weekday patterns (e.g., "all upcoming Tuesdays and Thursdays of the month", "every Friday in Jan")
+  const weekdayDefs = [
+    { idx: 0, pattern: /\b(?:sundays?|sun)\b/i },
+    { idx: 1, pattern: /\b(?:mondays?|mon)\b/i },
+    { idx: 2, pattern: /\b(?:tuesdays?|tues|tue)\b/i },
+    { idx: 3, pattern: /\b(?:wednesdays?|wed)\b/i },
+    { idx: 4, pattern: /\b(?:thursdays?|thurs|thur|thu)\b/i },
+    { idx: 5, pattern: /\b(?:fridays?|fri)\b/i },
+    { idx: 6, pattern: /\b(?:saturdays?|sat)\b/i },
+  ];
+  const matchedWeekdays = weekdayDefs.filter((w) => w.pattern.test(msg)).map((w) => w.idx);
+
+  if (matchedWeekdays.length > 0) {
+    const isRecurring =
+      /\b(all|every|upcoming|remaining|rest of|this month|of the month|for the month)\b/i.test(msg) ||
+      matchedWeekdays.length > 1;
+
+    const monthsLookup = {
+      jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
+      may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7,
+      sep: 8, sept: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11,
+    };
+    const explicitMonth = msg.match(/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b/i);
+    const [baseYearStr, baseMonthStr, baseDayStr] = todayStr.split('-');
+    const baseYear = parseInt(baseYearStr, 10) || today.getFullYear();
+    const baseMonth = (parseInt(baseMonthStr, 10) || (today.getMonth() + 1)) - 1;
+    const baseDay = parseInt(baseDayStr, 10) || today.getDate();
+
+    const targetMonth = explicitMonth ? monthsLookup[explicitMonth[1].toLowerCase()] : baseMonth;
+    const targetYear = targetMonth < baseMonth && /\bupcoming|next\b/i.test(msg) ? baseYear + 1 : baseYear;
+
+    if (isRecurring) {
+      const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const startDay = (targetYear === baseYear && targetMonth === baseMonth) ? baseDay : 1;
+      const dates = [];
+      for (let d = startDay; d <= daysInMonth; d++) {
+        const dt = new Date(targetYear, targetMonth, d);
+        if (matchedWeekdays.includes(dt.getDay())) {
+          const iso = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          dates.push(iso);
+        }
+      }
+      if (dates.length > 0) {
+        return { startDate: dates[0], endDate: dates[dates.length - 1], dates };
+      }
+    } else {
+      // Single next occurrence of that weekday (e.g., "next Tuesday", "this Friday")
+      const targetDow = matchedWeekdays[0];
+      const currentDow = new Date(baseYear, baseMonth, baseDay).getDay();
+      let offset = (targetDow - currentDow + 7) % 7;
+      if (offset === 0 && /\bnext\b/i.test(msg)) offset = 7;
+      const dt = new Date(baseYear, baseMonth, baseDay + offset);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      return { startDate: iso, endDate: iso, dates: [iso] };
+    }
   }
 
   const monthsMap = {
@@ -276,6 +344,7 @@ export const detectProviderFromKey = (key = '') => {
 };
 
 export const getStoredAiProvider = () => {
+  if (!LEGACY_CLOUD_AI_ENABLED) return 'opensource';
   if (typeof window === 'undefined') return 'gemini';
   const stored = localStorage.getItem('ai_provider');
   if (stored && AI_PROVIDERS[stored]) return stored;
@@ -360,6 +429,7 @@ export const clearCachedProviderModels = (provider) => {
 };
 
 export const getStoredGeminiModel = () => {
+  if (!LEGACY_CLOUD_AI_ENABLED) return UNIFIED_AI_MODEL;
   if (typeof window === 'undefined') return 'gemini-3.8-flash';
   const stored = localStorage.getItem('gemini_preferred_model');
   if (stored) return stored;
@@ -403,6 +473,7 @@ export const setStoredGeminiApiKey = (key) => {
 };
 
 export const hasGeminiApiKey = () => {
+  if (!LEGACY_CLOUD_AI_ENABLED) return true;
   return Boolean(getStoredGeminiApiKey()) || getStoredAiProvider() === 'opensource';
 };
 
@@ -421,6 +492,21 @@ const formatModelDisplayName = (id) => {
  * Dynamically fetches available models from the selected provider's live API.
  */
 export const fetchAvailableModels = async ({ provider = 'gemini', apiKey = '', baseUrl = '' }) => {
+  if (!LEGACY_CLOUD_AI_ENABLED) {
+    return {
+      models: [
+        {
+          id: UNIFIED_AI_MODEL,
+          name: UNIFIED_AI_MODEL_LABEL,
+          badge: 'Unified',
+          description: 'Shared open-source model served via Supabase Edge Function for all users.',
+          speed: 'Ultra Fast',
+          tier: 'Open Source',
+        },
+      ],
+      source: 'unified-backend',
+    };
+  }
   const trimmedKey = (apiKey || '').trim();
   const providerConfig = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
   const fallback = providerConfig.defaultModels;
@@ -648,6 +734,9 @@ export const formatFriendlyAiError = (rawMsg = '', modelName = '') => {
  * Validates the key via /models first, then runs a minimal 1-token ping (no large system prompt).
  */
 export const testAiConnection = async ({ provider = 'gemini', apiKey = '', model = '', baseUrl = '' }) => {
+  if (!LEGACY_CLOUD_AI_ENABLED) {
+    return checkUnifiedAiHealth();
+  }
   const trimmedKey = (apiKey || '').trim();
   const isLocal = provider === 'opensource' && baseUrl && baseUrl.includes('localhost');
   if (!trimmedKey && !isLocal) {
@@ -849,7 +938,7 @@ ${leavePlansStr}
 5. SINGLE LEAVE BOOKINGS: When asked to mark or book a single date, stage a "stage_leave" action.
 6. WORK FROM HOME: When asked to mark WFH, stage a "log_wfh" action.
 7. CANCELLATIONS & DELETIONS: When asked to delete, cancel, or remove booked leaves or plans, stage a "cancel_leave" action with the dates array and planName.
-8. LEAVE BALANCE QUERIES: Whenever the user asks about remaining leaves or quota, include the "balances" object in your response JSON so the UI renders interactive visual balance progress bars.
+8. LEAVE BALANCE QUERIES: Whenever the user asks about remaining leaves or quota, include the "balances" object in your response JSON so the UI renders interactive visual balance progress bars. If the user is asking about or discussing ONE specific leave type (e.g., WFH, PL, EL, or RH), ONLY include that specific leave type key in "balances" — do NOT include unrelated leave types.
 9. STRICT QUOTA ENFORCEMENT: Never propose or stage a "stage_leave" or "stage_plan" action if the user has 0 remaining balance for that leave type (or if required days exceed remaining balance). In that case, set "action": "none" and inform the user that their leave balance is exhausted/insufficient.
 10. ALWAYS respond with valid JSON adhering to the schema below.
 
@@ -912,7 +1001,7 @@ export const queryGeminiAssistant = async ({
     (detectedFromKey?.baseUrl && provider === 'opensource' ? detectedFromKey.baseUrl : null) ||
     getStoredCustomBaseUrl();
 
-  if (!apiKey && !(provider === 'opensource' && baseUrl && baseUrl.includes('localhost'))) {
+  if (LEGACY_CLOUD_AI_ENABLED && !apiKey && !(provider === 'opensource' && baseUrl && baseUrl.includes('localhost'))) {
     throw new Error('MISSING_API_KEY');
   }
 
@@ -939,12 +1028,16 @@ export const queryGeminiAssistant = async ({
   let lastError = null;
 
   const providerConfig = AI_PROVIDERS[provider] || AI_PROVIDERS.gemini;
-  const preferredModel = customModel || getStoredGeminiModel() || providerConfig.defaultModel;
+  const preferredModel = LEGACY_CLOUD_AI_ENABLED
+    ? (customModel || getStoredGeminiModel() || providerConfig.defaultModel)
+    : UNIFIED_AI_MODEL;
   const cachedModels = getCachedProviderModels(provider) || providerConfig.defaultModels;
   const allModelIds = cachedModels.map((m) => m.id);
-  const modelsToTry = strictModel
-    ? [preferredModel]
-    : [preferredModel, ...allModelIds.filter((m) => m !== preferredModel)].slice(0, 2);
+  const modelsToTry = !LEGACY_CLOUD_AI_ENABLED
+    ? [UNIFIED_AI_MODEL]
+    : strictModel
+      ? [preferredModel]
+      : [preferredModel, ...allModelIds.filter((m) => m !== preferredModel)].slice(0, 2);
 
   for (const modelName of modelsToTry) {
     const controller = new AbortController();
@@ -952,7 +1045,18 @@ export const queryGeminiAssistant = async ({
     try {
       let responseText = '';
 
-      if (provider === 'gemini') {
+      if (!LEGACY_CLOUD_AI_ENABLED) {
+        const unifiedRes = await invokeUnifiedAi({
+          action: 'chat',
+          systemInstruction,
+          messages: chatMessages,
+          temperature: 0.2,
+          maxTokens: 1024,
+          jsonMode: true,
+          timeoutMs: 14000,
+        });
+        responseText = unifiedRes.text || '';
+      } else if (provider === 'gemini') {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -1094,6 +1198,21 @@ export const queryGeminiAssistant = async ({
         if (Array.isArray(sanitizedDetails.dates)) {
           sanitizedDetails.dates = sanitizedDetails.dates.map(normalizeIsoDate);
         }
+
+        // Guardrail: if user requested recurring weekdays (e.g. "all upcoming Tuesdays and Thursdays"),
+        // ensure small models don't collapse it to a single day.
+        if (parsed.action === 'log_wfh' || parsed.action === 'stage_leave') {
+          const refToday = context.todayStr || new Date().toISOString().split('T')[0];
+          const multiExtract = extractDatesFromNaturalText(message, refToday);
+          const existingCount = Array.isArray(sanitizedDetails.dates) ? sanitizedDetails.dates.length : 0;
+          if (multiExtract?.dates?.length > 1 && existingCount <= 1) {
+            sanitizedDetails.dates = multiExtract.dates;
+            sanitizedDetails.startDate = multiExtract.startDate;
+            sanitizedDetails.endDate = multiExtract.endDate;
+            sanitizedDetails.daysCount = multiExtract.dates.length;
+            sanitizedDetails.leaveDaysCost = multiExtract.dates.length;
+          }
+        }
       }
 
       // Holiday extraction fallback if user asked about holidays and LLM didn't return list
@@ -1145,6 +1264,32 @@ export const queryGeminiAssistant = async ({
             remaining: wfhRemaining 
           }
         };
+      }
+
+      // Filter balances to only the discussed leave type(s) when user asks about specific type(s)
+      if (resolvedBalances && typeof resolvedBalances === 'object') {
+        const wantsAll = /\b(all|overall|every|total|summary)\b.*\b(balance|balances|quota|quotas|leaves)\b/i.test(message);
+        if (!wantsAll) {
+          const mentionedTypes = [];
+          if (/\b(pl|planned leave|planned)\b/i.test(message)) mentionedTypes.push('pl');
+          if (/\b(el|emergency leave|emergency)\b/i.test(message)) mentionedTypes.push('el');
+          if (/\b(rh|restricted holiday|extra leave|restricted)\b/i.test(message)) mentionedTypes.push('rh');
+          if (/\b(wfh|work from home|working from home|remote)\b/i.test(message)) mentionedTypes.push('wfh');
+
+          if (mentionedTypes.length === 0 && sanitizedDetails?.leaveType && resolvedBalances[sanitizedDetails.leaveType]) {
+            mentionedTypes.push(sanitizedDetails.leaveType);
+          }
+
+          if (mentionedTypes.length > 0) {
+            const filtered = {};
+            for (const key of mentionedTypes) {
+              if (resolvedBalances[key]) filtered[key] = resolvedBalances[key];
+            }
+            if (Object.keys(filtered).length > 0) {
+              resolvedBalances = filtered;
+            }
+          }
+        }
       }
 
       // Check for month-specific booked leaves query (e.g. "leaves in July", "give a summary of my leaves in july")
@@ -1372,22 +1517,35 @@ export const queryGeminiAssistant = async ({
     const isWfhIntent = /\b(wfh|work from home|working from home|work from my home|home tomorrow)\b/i.test(message);
     if (isWfhIntent) {
       const dateExtraction = extractDatesFromNaturalText(message, currentTodayStr) || { startDate: currentTodayStr, endDate: currentTodayStr, dates: [currentTodayStr] };
-      const dStr = dateExtraction.startDate;
-      const dObj = new Date(dStr);
-      const dFmt = !isNaN(dObj.getTime())
-        ? dObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-        : dStr;
+      const allDates = Array.isArray(dateExtraction.dates) && dateExtraction.dates.length > 0
+        ? dateExtraction.dates
+        : [dateExtraction.startDate];
+      const dStr = allDates[0];
+      const endStr = allDates[allDates.length - 1];
+      const fmtDate = (iso) => {
+        const dt = new Date(`${iso}T00:00:00`);
+        return !isNaN(dt.getTime())
+          ? dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+          : iso;
+      };
+      const replyText = allDates.length > 1
+        ? `I've staged Work From Home for ${allDates.length} days (${allDates.map((d) => {
+            const dt = new Date(`${d}T00:00:00`);
+            return !isNaN(dt.getTime()) ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : d;
+          }).join(', ')}).`
+        : `I've staged Work From Home for you on ${fmtDate(dStr)}.`;
       return {
-        reply: `I've staged Work From Home for you on ${dFmt}.`,
+        reply: replyText,
         action: 'log_wfh',
         details: {
           date: dStr,
           startDate: dStr,
-          endDate: dStr,
-          dates: [dStr],
+          endDate: endStr,
+          dates: allDates,
           leaveType: 'wfh',
           reason: 'Work From Home',
-          daysCount: 1
+          daysCount: allDates.length,
+          leaveDaysCost: allDates.length,
         },
         holidays: null,
         balances: null,

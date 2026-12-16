@@ -2,6 +2,27 @@
 
 All notable changes to the **Leave Planner** project will be documented in this file using [Semantic Versioning](https://semver.org/).
 
+## [v0.9.7] - 2026-12-16
+### Added
+- **Unified Edge-Proxied Open-Source AI (`ai-proxy`)**:
+  - Deployed [`supabase/functions/ai-proxy/index.ts`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/supabase/functions/ai-proxy/index.ts) and [`unifiedAiClient.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/unifiedAiClient.js) routing Assistant Chat, Optimizer AI, and Holiday Sheet parsing through a single shared model (`qwen/qwen3.8-27b` via Groq) with zero client-side API key setup.
+  - Kept the legacy client-side BYOK cloud API system separate and disabled internally via `LEGACY_CLOUD_AI_ENABLED = false`.
+- **Free Client-Side Holiday OCR**:
+  - Added lazy-loaded `tesseract.js` image OCR (with canvas downscaling and a 30s timeout guard) plus pure-JS text-PDF extraction in [`holidayExtractionService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/holidayExtractionService.js).
+
+### Changed
+- **Unified Chat Cards & Settings Polish**:
+  - Synced Desktop AI chat cards in [`OptimizerPanel.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/OptimizerPanel.jsx) to match Mobile's Slate Design System styling (`AiAssistantModal.jsx`), and filtered balance cards to only the discussed leave type(s).
+  - Removed the **AI Integration** settings tab while legacy BYOK is disabled, moved **AI & OCR Models** cleanly above **Legal & Compliance** in **Data & Alerts**, and updated [`public/privacy.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/privacy.html) and [`public/terms.html`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/public/terms.html).
+  - Removed the Interactive Walkthrough button from Profile, added dirty-state styling for Save/Cancel in [`MobileSettingsSheet.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/mobile/MobileSettingsSheet.jsx) and [`SettingsModal.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/SettingsModal.jsx), and unified purple scan/confirm states in [`HolidayManager.jsx`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/components/HolidayManager.jsx).
+
+### Fixed
+- **Leave Persistence, Mobile Holiday Save & UI Polish**:
+  - Added `localStorage` cache hydration in [`leaveService.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/services/leaveService.js) and [`useLeaveManagement.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useLeaveManagement.js), guarded `loadLeaves` against overwriting state with `null` on transient errors, and stabilized `onAuthStateChange` in [`useAuthUser.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/hooks/useAuthUser.js) so leaves and LOP status load immediately and never vanish mid-session.
+  - Fixed recurring weekday WFH parsing (`"all upcoming Tuesdays and Thursdays"`), mobile `confirmStaging` holiday saving, year-scoped holiday upload merging + `2026` default backfill in [`holidays.js`](file:///c:/Users/anush/.gemini/antigravity/scratch/leave-planner/src/data/holidays.js), dynamic `List View (N)` count, duplicate calendar month label, uniform list chit padding, and inside-stroke color swatch rings.
+
+---
+
 ## [v0.9.6] - 2026-12-15
 ### Added
 - **Slate Custom Dropdowns & 3-Item Time Scroller**:

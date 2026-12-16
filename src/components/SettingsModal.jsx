@@ -43,7 +43,10 @@ import {
   fetchAvailableModels,
   testAiConnection,
   getStoredGeminiModel,
-  setStoredGeminiModel
+  setStoredGeminiModel,
+  LEGACY_CLOUD_AI_ENABLED,
+  UNIFIED_AI_MODEL,
+  UNIFIED_AI_MODEL_LABEL
 } from '../services/aiAssistantService';
 import { buildInitialLeaveConfigs, deriveShortCode, DEFAULT_LEAVE_CONFIGS } from '../services/leaveConfigService';
 
@@ -675,7 +678,7 @@ const SettingsModal = ({
             <nav className="flex flex-row md:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
               {[
                 { id: 'profile', label: 'Account & Profile', icon: User, color: 'text-primary' },
-                { id: 'ai', label: 'AI Integration', icon: Sparkles, color: 'text-purple-500' },
+                ...(LEGACY_CLOUD_AI_ENABLED ? [{ id: 'ai', label: 'AI Integration', icon: Sparkles, color: 'text-purple-500' }] : []),
                 { id: 'holidays', label: 'Public Holidays', icon: Clock, color: 'text-amber-500' },
                 { id: 'quotas', label: 'Quotas & Themes', icon: SlidersHorizontal, color: 'text-cyan-500' },
                 { id: 'backup', label: 'Data & Alerts', icon: FileText, color: 'text-blue-500' }
@@ -873,30 +876,6 @@ const SettingsModal = ({
                         <Camera size={13} /> Upload Photo
                       </button>
                     </div>
-                  </div>
-
-                  {/* Replay Interactive Tutorial Button */}
-                  <div className="bg-primary/5 border border-primary/20 rounded-3xl p-4 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2.5 bg-primary/10 text-primary rounded-2xl">
-                        <RotateCw size={16} />
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-foreground leading-tight">Interactive Walkthrough</h4>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">Replay the guided feature tour and trial sandbox anytime.</p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        if (onReplayTutorial) onReplayTutorial();
-                      }}
-                      className="px-3.5 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold shadow-sm transition-all flex-shrink-0 cursor-pointer"
-                    >
-                      Replay Tour
-                    </button>
                   </div>
 
                   {/* Danger Zone: Reset & Delete */}
@@ -1408,8 +1387,8 @@ const SettingsModal = ({
                                             key={pal.id}
                                             type="button"
                                             onClick={() => updateConfig(c.id, { color: pal.id })}
-                                            className={`w-4 h-4 rounded-full ${pal.bg} transition-transform cursor-pointer ${
-                                              (c.color || 'pink') === pal.id ? 'ring-2 ring-foreground scale-110' : 'opacity-60 hover:opacity-100'
+                                            className={`w-4 h-4 rounded-full ${pal.bg} transition-opacity cursor-pointer ${
+                                              (c.color || 'pink') === pal.id ? 'ring-2 ring-inset ring-white' : 'opacity-60 hover:opacity-100'
                                             }`}
                                             title={pal.name}
                                           />
@@ -1532,8 +1511,8 @@ const SettingsModal = ({
                                   key={c.id}
                                   type="button"
                                   onClick={() => setNewSpecialColor(c.id)}
-                                  className={`w-4 h-4 rounded-full ${c.bg} transition-transform cursor-pointer ${
-                                    newSpecialColor === c.id ? 'ring-2 ring-foreground scale-110' : 'opacity-60 hover:opacity-100'
+                                  className={`w-4 h-4 rounded-full ${c.bg} transition-opacity cursor-pointer ${
+                                    newSpecialColor === c.id ? 'ring-2 ring-inset ring-white' : 'opacity-60 hover:opacity-100'
                                   }`}
                                   title={c.name}
                                 />
@@ -1658,6 +1637,33 @@ const SettingsModal = ({
                   transition={{ duration: 0.18, ease: "easeInOut" }}
                   className="flex flex-col gap-4"
                 >
+                  {!LEGACY_CLOUD_AI_ENABLED ? (
+                    <div className="bg-muted/30 border border-border/60 rounded-3xl p-5 flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-card border border-border/70 rounded-2xl flex-shrink-0 shadow-xs">
+                            <Sparkles size={18} className="text-primary" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-bold text-foreground leading-tight">
+                              Unified Open-Source AI • {UNIFIED_AI_MODEL_LABEL}
+                            </h4>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              Shared across Assistant Chat, Optimizer & Holiday Extraction • No API key needed
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full border bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
+                          Active ✓
+                        </span>
+                      </div>
+                      <div className="rounded-2xl bg-card/70 border border-border/60 px-3.5 py-2.5 flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground font-medium">Active Backend Model</span>
+                        <span className="font-mono font-bold text-foreground">{UNIFIED_AI_MODEL}</span>
+                      </div>
+                    </div>
+                  ) : (
+                  <>
                   {/* Engine Overview Card */}
                   <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -1893,6 +1899,8 @@ const SettingsModal = ({
                     </div>
                   </div>
                   )}
+                  </>
+                  )}
                 </motion.div>
               )}
 
@@ -2032,6 +2040,21 @@ const SettingsModal = ({
                     </div>
                   </div>
 
+                  {/* AI & OCR Models */}
+                  <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-foreground block">AI &amp; OCR Models</span>
+                    <div className="flex flex-col divide-y divide-border/50 text-xs">
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-muted-foreground">Assistant &amp; Parsing</span>
+                        <span className="font-mono font-semibold text-foreground">{UNIFIED_AI_MODEL}</span>
+                      </div>
+                      <div className="flex items-center justify-between py-1.5">
+                        <span className="text-muted-foreground">Image Sheet OCR</span>
+                        <span className="font-mono font-semibold text-foreground">tesseract.js (Local)</span>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Legal & Compliance Links */}
                   <div className="bg-muted/30 border border-border/60 rounded-3xl p-4 flex flex-col gap-2.5">
                     <span className="text-xs font-black uppercase tracking-wider text-foreground block">Legal &amp; Compliance</span>
@@ -2096,7 +2119,7 @@ const SettingsModal = ({
                       setSavedSuccess(false);
                     }, 1500);
                   }}
-                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg shadow-emerald-600/20 hover:scale-[1.02] active:scale-[0.98] transition-all ml-auto cursor-pointer"
+                  className="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg shadow-purple-600/25 hover:scale-[1.02] active:scale-[0.98] transition-all ml-auto cursor-pointer"
                 >
                   <CheckCircle2 size={15} /> Confirm & Save Holidays ({holidaysStagingState.stagedCount})
                 </button>
@@ -2126,14 +2149,23 @@ const SettingsModal = ({
                 <button
                   type="button"
                   onClick={handleSave}
-                  disabled={testingGemini}
-                  className={`px-6 py-2.5 font-black text-xs rounded-2xl flex items-center gap-2 shadow-lg hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 transition-colors duration-200 ml-auto cursor-pointer ${
-                    savedSuccess
-                      ? 'bg-emerald-600 text-white shadow-emerald-600/25'
-                      : 'bg-primary text-primary-foreground shadow-primary/20'
+                  disabled={testingGemini || (activeTab === 'holidays' && holidaysStagingState.isUploading)}
+                  className={`px-6 py-2.5 font-black text-xs rounded-2xl flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-80 transition-colors duration-200 ml-auto cursor-pointer ${
+                    activeTab === 'holidays' && holidaysStagingState.isUploading
+                      ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/35 shadow-lg shadow-purple-500/10'
+                      : savedSuccess
+                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/25'
+                        : isDirty
+                          ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                          : 'bg-muted text-muted-foreground border border-border/70 opacity-70'
                   }`}
                 >
-                  {testingGemini ? (
+                  {activeTab === 'holidays' && holidaysStagingState.isUploading ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Scanning Document...</span>
+                    </>
+                  ) : testingGemini ? (
                     <>
                       <Loader2 size={14} className="animate-spin" />
                       <span>Testing Key...</span>

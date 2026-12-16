@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronLeft, X, SlidersHorizontal, Sparkles, Clock, FileText, 
@@ -33,7 +33,10 @@ import {
   setStoredGeminiApiKey, 
   getStoredGeminiModel, 
   setStoredGeminiModel, 
-  queryGeminiAssistant 
+  queryGeminiAssistant,
+  LEGACY_CLOUD_AI_ENABLED,
+  UNIFIED_AI_MODEL,
+  UNIFIED_AI_MODEL_LABEL
 } from '../../services/aiAssistantService';
 import { exportUserDataToJson, exportUserDataToCsv, importUserDataFromJson } from '../../utils/dataMigration';
 import { fetchBookedLeaves, fetchLeavePlans } from '../../services/leaveService';
@@ -208,6 +211,19 @@ export default function MobileSettingsSheet({
       .catch(() => {});
   }, []);
 
+  const initialWfhPromptHourRef = useRef(wfhPromptHour);
+  const initialCatchupModeRef = useRef(attendanceCatchupMode);
+
+  const isMobileDirty = useMemo(() => {
+    if (String(wfhPromptHour) !== String(initialWfhPromptHourRef.current)) return true;
+    if (attendanceCatchupMode !== initialCatchupModeRef.current) return true;
+    if (JSON.stringify(mobileFormQuotas) !== JSON.stringify(quotas)) return true;
+    if (JSON.stringify(mobileFormNames) !== JSON.stringify(leaveNames)) return true;
+    if (JSON.stringify(mobileFormColors) !== JSON.stringify(leaveColors)) return true;
+    if (JSON.stringify(mobileLeaveConfigs) !== JSON.stringify(leaveConfigs)) return true;
+    return false;
+  }, [wfhPromptHour, attendanceCatchupMode, mobileFormQuotas, quotas, mobileFormNames, leaveNames, mobileFormColors, leaveColors, mobileLeaveConfigs, leaveConfigs]);
+
   const mobileAnnualConfigs = (mobileLeaveConfigs || []).filter(c => c.tier === 'annual');
   const mobileSpecialConfigs = (mobileLeaveConfigs || []).filter(c => c.tier === 'special');
   const mobileWfhConfig = (mobileLeaveConfigs || []).find(c => c.id === 'wfh') || {
@@ -369,7 +385,7 @@ export default function MobileSettingsSheet({
         <SegmentedPolicyTabs
           tabs={[
             { id: 'quotas', label: 'Quotas', icon: SlidersHorizontal },
-            { id: 'ai', label: 'AI Integration', icon: Sparkles },
+            ...(LEGACY_CLOUD_AI_ENABLED ? [{ id: 'ai', label: 'AI Integration', icon: Sparkles }] : []),
             { id: 'holidays', label: 'Public Holidays', icon: Clock },
             { id: 'backup', label: 'Data & Alerts', icon: FileText }
           ]}
@@ -814,8 +830,8 @@ export default function MobileSettingsSheet({
                                             key={colorKey}
                                             type="button"
                                             onClick={() => updateMobileConfig(c.id, { color: colorKey })}
-                                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                                              isSelected ? 'ring-2 ring-primary ring-offset-1 scale-110' : 'hover:scale-105'
+                                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer flex-shrink-0 ${
+                                              isSelected ? 'ring-2 ring-inset ring-white' : 'opacity-85 hover:opacity-100'
                                             }`}
                                             style={{ backgroundColor: theme.hex }}
                                           >
@@ -959,6 +975,33 @@ export default function MobileSettingsSheet({
               data-capability="gemini-api-key-config"
               className="flex flex-col gap-3.5"
             >
+              {!LEGACY_CLOUD_AI_ENABLED ? (
+                <div className="bg-muted/40 border border-border/80 rounded-2xl p-4 flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-xl bg-card border border-border/70 flex items-center justify-center flex-shrink-0 shadow-md">
+                        <Sparkles size={16} className="text-primary" />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-bold text-foreground leading-tight truncate">
+                          {UNIFIED_AI_MODEL_LABEL}
+                        </h4>
+                        <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                          Shared backend model • No API key needed
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border flex-shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
+                      Active ✓
+                    </span>
+                  </div>
+                  <div className="rounded-xl bg-card/70 border border-border/60 px-3 py-2 flex items-center justify-between text-[11px]">
+                    <span className="text-muted-foreground">Model ID</span>
+                    <span className="font-mono font-bold text-foreground">{UNIFIED_AI_MODEL}</span>
+                  </div>
+                </div>
+              ) : (
+              <>
               {/* Overview Banner */}
               <div className="bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-pink-500/10 border border-blue-500/20 rounded-2xl p-3 flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1183,6 +1226,8 @@ export default function MobileSettingsSheet({
                 </div>
               </div>
               )}
+              </>
+              )}
             </motion.div>
           )}
 
@@ -1380,6 +1425,21 @@ export default function MobileSettingsSheet({
                 </div>
               </div>
 
+              {/* AI & OCR Models */}
+              <div className="bg-muted/30 border border-border/60 rounded-2xl p-3.5 flex flex-col gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-foreground block">AI &amp; OCR Models</span>
+                <div className="flex flex-col divide-y divide-border/50 text-[11px]">
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-muted-foreground">Assistant &amp; Parsing</span>
+                    <span className="font-mono font-semibold text-foreground">{UNIFIED_AI_MODEL}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-muted-foreground">Image Sheet OCR</span>
+                    <span className="font-mono font-semibold text-foreground">tesseract.js (Local)</span>
+                  </div>
+                </div>
+              </div>
+
               {/* Legal & Compliance Links */}
               <div className="bg-muted/30 border border-border/60 rounded-2xl p-3.5 flex flex-col gap-2">
                 <span className="text-[11px] font-black uppercase tracking-wider text-foreground block">Legal &amp; Compliance</span>
@@ -1440,15 +1500,14 @@ export default function MobileSettingsSheet({
             <button 
               type="button" 
               onClick={async () => {
-                if (mobileHolidaysStagingState.saveStaging) {
-                  await mobileHolidaysStagingState.saveStaging();
-                  setMobileToast('Holidays saved to cloud!');
-                  setTimeout(() => setMobileToast(''), 3000);
+                const commitFn = mobileHolidaysStagingState.confirmStaging || mobileHolidaysStagingState.saveStaging;
+                if (commitFn) {
+                  await commitFn();
                 }
               }} 
-              className="flex-1 py-2.5 bg-primary text-primary-foreground text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 transition-all"
+              className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-black rounded-xl shadow-md shadow-purple-600/25 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 transition-all"
             >
-              <Check size={14} strokeWidth={3} /> Save Holidays
+              <Check size={14} strokeWidth={3} /> Save {mobileHolidaysStagingState.stagedCount ? `${mobileHolidaysStagingState.stagedCount} ` : ''}Holidays
             </button>
           </div>
         ) : (
@@ -1456,13 +1515,17 @@ export default function MobileSettingsSheet({
             <button 
               type="button" 
               onClick={onBack} 
-              className="flex-1 py-2.5 bg-muted hover:bg-muted/80 text-foreground text-xs font-bold rounded-xl active:scale-98 transition-all cursor-pointer"
+              className={`flex-1 py-2.5 text-xs font-bold rounded-xl active:scale-98 transition-all cursor-pointer border ${
+                isMobileDirty
+                  ? 'bg-red-500/15 hover:bg-red-500/25 text-red-500 border-red-500/30'
+                  : 'bg-muted hover:bg-muted/80 text-muted-foreground border-border/60'
+              }`}
             >
               Cancel
             </button>
             <button 
               type="button" 
-              disabled={mobileTestingGemini}
+              disabled={mobileTestingGemini || (mobileSettingsTab === 'holidays' && mobileHolidaysStagingState.isUploading)}
               onClick={async () => {
                 let finalModel = mobileSelectedModel;
                 const keyChanged = mobileHasActiveKey && (
@@ -1528,13 +1591,22 @@ export default function MobileSettingsSheet({
                   onBack();
                 }, 450);
               }} 
-              className={`flex-1 py-2.5 text-xs font-black rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-60 transition-colors duration-200 cursor-pointer ${
-                mobileSaveSuccess
-                  ? 'bg-emerald-600 text-white shadow-emerald-600/25'
-                  : 'bg-primary text-primary-foreground'
+              className={`flex-1 py-2.5 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 active:scale-98 disabled:opacity-80 transition-colors duration-200 cursor-pointer ${
+                mobileSettingsTab === 'holidays' && mobileHolidaysStagingState.isUploading
+                  ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/35 shadow-md shadow-purple-500/10'
+                  : mobileSaveSuccess
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25'
+                    : isMobileDirty
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'bg-muted text-muted-foreground border border-border/70 opacity-70'
               }`}
             >
-              {mobileTestingGemini ? (
+              {mobileSettingsTab === 'holidays' && mobileHolidaysStagingState.isUploading ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>Scanning Document...</span>
+                </>
+              ) : mobileTestingGemini ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
                   <span>Testing Key...</span>

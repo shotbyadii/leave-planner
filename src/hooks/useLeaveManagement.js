@@ -8,7 +8,9 @@ import {
   deleteLeavePlan, 
   updateLeavePlan, 
   addLeave, 
-  createLeavePlan 
+  createLeavePlan,
+  getCachedBookedLeaves,
+  getCachedLeavePlans
 } from '../services/leaveService';
 import { 
   buildInitialLeaveConfigs, 
@@ -166,14 +168,47 @@ export function useLeaveManagement({
     }
   }, [effectiveYear, isLeavesLoaded, bookedDates, updateLeaveCounts]);
 
+  // Instant cache hydration on mount / user switch so calendar & LOP render immediately
+  useEffect(() => {
+    if (isDemoMode || !currentUser?.id) return;
+    const cachedLeaves = getCachedBookedLeaves(currentUser.id);
+    const cachedPlans = getCachedLeavePlans(currentUser.id);
+    if (Array.isArray(cachedLeaves) && cachedLeaves.length > 0 && bookedDates.length === 0) {
+      setBookedDates(cachedLeaves);
+      updateLeaveCounts(cachedLeaves);
+      setIsLeavesLoaded(true);
+    }
+    if (Array.isArray(cachedPlans) && cachedPlans.length > 0 && leavePlans.length === 0) {
+      setLeavePlans(cachedPlans);
+    }
+  }, [currentUser?.id, isDemoMode]);
+
   const loadLeaves = useCallback(async (targetUser = undefined) => {
     const activeUser = targetUser !== undefined ? targetUser : currentUser;
     const userId = activeUser?.id || null;
-    const dbLeaves = await fetchBookedLeaves(userId);
-    const dbPlans = await fetchLeavePlans(userId);
-    setBookedDates(dbLeaves);
-    setLeavePlans(dbPlans);
-    updateLeaveCounts(dbLeaves);
+    if (userId && bookedDates.length === 0) {
+      const cachedLeaves = getCachedBookedLeaves(userId);
+      const cachedPlans = getCachedLeavePlans(userId);
+      if (Array.isArray(cachedLeaves) && cachedLeaves.length > 0) {
+        setBookedDates(cachedLeaves);
+        updateLeaveCounts(cachedLeaves);
+        setIsLeavesLoaded(true);
+      }
+      if (Array.isArray(cachedPlans) && cachedPlans.length > 0) {
+        setLeavePlans(cachedPlans);
+      }
+    }
+    const [dbLeaves, dbPlans] = await Promise.all([
+      fetchBookedLeaves(userId),
+      fetchLeavePlans(userId)
+    ]);
+    if (Array.isArray(dbLeaves)) {
+      setBookedDates(dbLeaves);
+      updateLeaveCounts(dbLeaves);
+    }
+    if (Array.isArray(dbPlans)) {
+      setLeavePlans(dbPlans);
+    }
     setIsLeavesLoaded(true);
   }, [currentUser, updateLeaveCounts]);
 

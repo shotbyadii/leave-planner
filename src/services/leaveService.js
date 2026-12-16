@@ -33,6 +33,47 @@ export const isDemoModeActive = () => {
 };
 
 
+// ─── Local Cache Helpers (Instant Hydration on Load) ───────
+
+const getLeavesCacheKey = (userId) => `cached_booked_leaves_${userId || 'anon'}`;
+const getPlansCacheKey = (userId) => `cached_leave_plans_${userId || 'anon'}`;
+
+export const getCachedBookedLeaves = (userId = null) => {
+  if (typeof window === 'undefined' || isDemoModeActive()) return null;
+  try {
+    const raw = localStorage.getItem(getLeavesCacheKey(userId));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const setCachedBookedLeaves = (userId, leaves) => {
+  if (typeof window === 'undefined' || isDemoModeActive() || !Array.isArray(leaves)) return;
+  try {
+    localStorage.setItem(getLeavesCacheKey(userId), JSON.stringify(leaves));
+  } catch (_) {}
+};
+
+export const getCachedLeavePlans = (userId = null) => {
+  if (typeof window === 'undefined' || isDemoModeActive()) return null;
+  try {
+    const raw = localStorage.getItem(getPlansCacheKey(userId));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const setCachedLeavePlans = (userId, plans) => {
+  if (typeof window === 'undefined' || isDemoModeActive() || !Array.isArray(plans)) return;
+  try {
+    localStorage.setItem(getPlansCacheKey(userId), JSON.stringify(plans));
+  } catch (_) {}
+};
+
 // ─── Leave Plans ───────────────────────────────────────────
 
 export const fetchLeavePlans = async (userId = null) => {
@@ -56,9 +97,9 @@ export const fetchLeavePlans = async (userId = null) => {
   const { data, error } = await query;
   if (error) {
     console.error('Supabase fetch leave_plans error:', error);
-    return [];
+    return null;
   }
-  return (data || []).map(p => {
+  const mappedPlans = (data || []).map(p => {
     const rawStart = p.start_date || p.startDate;
     const rawEnd = p.end_date || p.endDate;
     const s = typeof rawStart === 'string' ? rawStart : (Array.isArray(rawStart) ? rawStart[0] : (rawStart ? String(rawStart) : ''));
@@ -71,6 +112,8 @@ export const fetchLeavePlans = async (userId = null) => {
       endDate: e
     };
   });
+  setCachedLeavePlans(targetUserId, mappedPlans);
+  return mappedPlans;
 };
 
 export const createLeavePlan = async (name, startDate, endDate, userId = null) => {
@@ -180,9 +223,9 @@ export const fetchBookedLeaves = async (userId = null) => {
   const { data, error } = await query;
   if (error) {
     console.error('Supabase fetch error:', error);
-    return [];
+    return null;
   }
-  return data.map(row => ({
+  const mappedLeaves = data.map(row => ({
     date: row.date,
     type: row.leave_type || 'pl',
     note: row.note || '',
@@ -190,6 +233,8 @@ export const fetchBookedLeaves = async (userId = null) => {
     plan_name: row.leave_plans?.name || null,
     duration: row.duration !== undefined ? Number(row.duration) : 1
   }));
+  setCachedBookedLeaves(targetUserId, mappedLeaves);
+  return mappedLeaves;
 };
 
 export const addLeave = async (dateStr, type = 'pl', note = '', planId = null, duration = 1, userId = null) => {

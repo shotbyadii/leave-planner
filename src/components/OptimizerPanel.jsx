@@ -1081,49 +1081,60 @@ const OptimizerPanel = ({
                       </div>
 
                       {/* Visual Leave Balances Progress Widget (skip when an actionable plan/booking card is shown) */}
-                      {msg.balances && !(msg.action && msg.action !== 'none' && msg.details) && (
-                        <div className="w-full bg-white/90 dark:bg-slate-900/85 border border-blue-200/60 dark:border-white/15 rounded-2xl p-2.5 shadow-xs flex flex-col gap-2 backdrop-blur-md">
-                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground dark:text-white/70 flex items-center gap-1.5">
-                            <Sparkles size={11} className="text-blue-500 dark:text-blue-300" /> Remaining Quota
-                          </span>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {Object.entries(msg.balances).map(([type, b]) => {
-                              if (!b) return null;
-                              const typeLabels = { pl: 'Planned (PL)', el: 'Emergency (EL)', rh: 'Restricted (RH)', wfh: 'WFH' };
-                              const typeColors = { 
-                                pl: 'bg-blue-500 text-blue-500', 
-                                el: 'bg-orange-500 text-orange-500', 
-                                rh: 'bg-emerald-500 text-emerald-500', 
-                                wfh: 'bg-cyan-500 text-cyan-500' 
-                              };
-                              const percent = Math.min(100, Math.max(0, ((b.remaining || 0) / (b.total || 1)) * 100));
-                              return (
-                                <div key={type} className="bg-muted/40 dark:bg-white/5 border border-border/60 dark:border-white/10 rounded-xl p-1.5 flex flex-col gap-1">
-                                  <div className="flex justify-between items-center text-[9px] font-bold">
-                                    <span className="text-muted-foreground dark:text-white/70 truncate">{typeLabels[type] || type.toUpperCase()}</span>
-                                    <span className="font-mono font-black text-foreground dark:text-white">{b.remaining ?? 0}<span className="text-[8px] opacity-60">/{b.total ?? 0}</span></span>
+                      {msg.balances && !(msg.action && msg.action !== 'none' && msg.details) && (() => {
+                        const balanceEntries = Object.entries(msg.balances).filter(([, b]) => b && typeof b.total === 'number');
+                        if (balanceEntries.length === 0) return null;
+                        const typeLabels = { pl: 'Planned (PL)', el: 'Emergency (EL)', rh: 'Extra (RH)', wfh: 'Remote (WFH)' };
+                        const typeColors = {
+                          pl: 'bg-blue-500',
+                          el: 'bg-orange-500',
+                          rh: 'bg-emerald-500',
+                          wfh: 'bg-cyan-500'
+                        };
+                        return (
+                          <div className="w-full bg-card border border-border rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5 mt-1 text-left">
+                            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                              <span className="text-xs font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <Calendar size={13} className="text-primary" /> Leave Quotas & Balances
+                              </span>
+                              <span className="text-[10px] font-mono text-muted-foreground">Year {selectedYear || new Date().getFullYear()}</span>
+                            </div>
+                            <div className={`grid gap-2 ${balanceEntries.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                              {balanceEntries.map(([type, b]) => {
+                                const percent = Math.min(100, Math.max(0, ((b.remaining || 0) / (b.total || 1)) * 100));
+                                return (
+                                  <div key={type} className="bg-muted/30 border border-border/50 rounded-xl p-2 flex flex-col gap-1">
+                                    <div className="flex items-center justify-between text-[10px]">
+                                      <span className="font-bold text-foreground truncate">{typeLabels[type] || type.toUpperCase()}</span>
+                                      <span className="font-mono font-black text-foreground">
+                                        {b.remaining ?? 0}<span className="text-muted-foreground font-normal text-[9px]">/{b.total ?? 0}</span>
+                                      </span>
+                                    </div>
+                                    <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                                      <div
+                                        className={`h-full ${typeColors[type] || 'bg-primary'} rounded-full transition-all duration-300`}
+                                        style={{ width: `${percent}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-[8px] font-mono text-muted-foreground">
+                                      {type === 'wfh' ? 'Per Month' : 'Annual Pool'}
+                                    </span>
                                   </div>
-                                  <div className="w-full h-1 bg-muted dark:bg-white/10 rounded-full overflow-hidden">
-                                    <div 
-                                      className={`h-full ${typeColors[type]?.split(' ')[0] || 'bg-primary'} rounded-full transition-all duration-300`} 
-                                      style={{ width: `${percent}%` }} 
-                                    />
-                                  </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {/* User-Defined Planned Trips Widget */}
                       {msg.leavePlans && msg.leavePlans.length > 0 && (
-                        <div className="w-full bg-white/90 dark:bg-slate-900/85 border border-blue-200/60 dark:border-white/15 rounded-2xl p-2.5 shadow-xs flex flex-col gap-2 backdrop-blur-md">
-                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground dark:text-white/70 flex items-center justify-between">
-                            <span className="flex items-center gap-1.5">
-                              <Compass size={11} className="text-blue-500 dark:text-blue-300" /> Planned Trips ({msg.leavePlans.length})
+                        <div className="w-full bg-card border border-border rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5 mt-1 text-left">
+                          <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                            <span className="text-xs font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                              <Compass size={13} className="text-primary" /> Planned Trips ({msg.leavePlans.length})
                             </span>
-                          </span>
+                          </div>
                           <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-0.5 no-scrollbar">
                             {msg.leavePlans.map((p, pIdx) => {
                               const s = p.startDate || p.start_date;
@@ -1142,13 +1153,13 @@ const OptimizerPanel = ({
                               return (
                                 <div
                                   key={pIdx}
-                                  className="p-2 rounded-xl bg-blue-50/60 dark:bg-white/5 border border-blue-200/60 dark:border-white/10 flex items-center justify-between gap-2"
+                                  className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between gap-2"
                                 >
                                   <div className="flex flex-col min-w-0">
-                                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                    <span className="text-xs font-bold text-foreground truncate">
                                       {p.name || 'Trip Plan'}
                                     </span>
-                                    <span className="text-[10px] font-mono text-muted-foreground dark:text-white/60">
+                                    <span className="text-[10px] font-mono text-muted-foreground">
                                       {rangeLabel}
                                     </span>
                                   </div>
@@ -1159,7 +1170,7 @@ const OptimizerPanel = ({
                                         onPreviewRange(planDates, p.name || 'Trip Plan', { isAiChat: true });
                                       }
                                     }}
-                                    className="p-1 px-2.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-300 text-[10px] font-bold transition-colors cursor-pointer flex-shrink-0"
+                                    className="p-1 px-2.5 rounded-lg bg-muted hover:bg-muted/80 text-foreground border border-border text-[10px] font-bold transition-colors cursor-pointer flex-shrink-0"
                                   >
                                     View Plan
                                   </button>
@@ -1187,12 +1198,12 @@ const OptimizerPanel = ({
                         if (displayLeaves.length === 0) return null;
 
                         return (
-                          <div className="w-full bg-white/90 dark:bg-slate-900/85 border border-blue-200/60 dark:border-white/15 rounded-2xl p-2.5 shadow-xs flex flex-col gap-2 backdrop-blur-md">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground dark:text-white/70 flex items-center justify-between">
-                              <span className="flex items-center gap-1.5">
-                                <Calendar size={11} className="text-blue-500 dark:text-blue-300" /> {msg.leavePlans && msg.leavePlans.length > 0 ? 'Other Booked Leaves' : 'Booked Leaves'} ({displayLeaves.length})
+                          <div className="w-full bg-card border border-border rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5 mt-1 text-left">
+                            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                              <span className="text-xs font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <Calendar size={13} className="text-primary" /> {msg.leavePlans && msg.leavePlans.length > 0 ? 'Other Booked Leaves' : 'Booked Leaves'} ({displayLeaves.length})
                               </span>
-                            </span>
+                            </div>
                             <div className="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-0.5 no-scrollbar">
                               {displayLeaves.map((b, bIdx) => {
                                 const dStr = typeof b === 'string' ? b : b.date;
@@ -1206,18 +1217,18 @@ const OptimizerPanel = ({
                                 return (
                                   <div
                                     key={bIdx}
-                                    className="p-2 rounded-xl bg-muted/40 dark:bg-white/5 border border-border/60 dark:border-white/10 flex items-center justify-between gap-2"
+                                    className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between gap-2"
                                   >
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className="text-xs font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                                      <span className="text-xs font-mono font-bold text-foreground whitespace-nowrap">
                                         {formatted}
                                       </span>
-                                      <span className="text-[10px] text-muted-foreground dark:text-white/60 truncate" title={leaveLabel}>
+                                      <span className="text-[10px] text-muted-foreground truncate" title={leaveLabel}>
                                         {leaveLabel}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-1.5 flex-shrink-0">
-                                      <span className="text-[9px] uppercase px-1.5 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 font-bold border border-blue-400/20">
+                                      <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-lg bg-muted text-muted-foreground font-bold border border-border">
                                         {bType}
                                       </span>
                                       <button
@@ -1227,7 +1238,7 @@ const OptimizerPanel = ({
                                             onPreviewRange([dStr], `Booked ${bType.toUpperCase()}`, { isAiChat: true });
                                           }
                                         }}
-                                        className="p-1 px-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-300 text-[10px] font-bold transition-colors cursor-pointer"
+                                        className="p-1 px-2 rounded-lg bg-muted hover:bg-muted/80 text-foreground border border-border text-[10px] font-bold transition-colors cursor-pointer"
                                       >
                                         View
                                       </button>
@@ -1242,12 +1253,12 @@ const OptimizerPanel = ({
 
                         {/* Visual Holiday Badges Card (skip when an actionable plan/booking card is already shown) */}
                         {msg.holidays && msg.holidays.length > 0 && !(msg.action && msg.action !== 'none' && msg.details) && (
-                          <div className="w-full bg-white/90 dark:bg-slate-900/85 border border-blue-200/60 dark:border-white/15 rounded-2xl p-2.5 shadow-xs flex flex-col gap-2 backdrop-blur-md">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground dark:text-white/70 flex items-center justify-between">
-                              <span className="flex items-center gap-1.5">
-                                <Sparkles size={11} className="text-amber-500" /> Holidays ({msg.holidays.length})
+                          <div className="w-full bg-card border border-border rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5 mt-1 text-left">
+                            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                              <span className="text-xs font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                <Sparkles size={13} className="text-amber-500" /> Holidays ({msg.holidays.length})
                               </span>
-                            </span>
+                            </div>
                             <div className="grid grid-cols-1 gap-1.5">
                               {msg.holidays.map((h, hIdx) => {
                                 const dObj = new Date(h.date);
@@ -1257,11 +1268,11 @@ const OptimizerPanel = ({
                                 return (
                                   <div
                                     key={hIdx}
-                                    className="p-2 rounded-xl bg-muted/40 dark:bg-white/5 border border-border/60 dark:border-white/10 flex items-center justify-between gap-2"
+                                    className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between gap-2"
                                   >
                                     <div className="flex flex-col min-w-0">
-                                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">{h.name}</span>
-                                      <span className="text-[10px] font-mono text-muted-foreground dark:text-white/60">{formatted}</span>
+                                      <span className="text-xs font-bold text-foreground truncate">{h.name}</span>
+                                      <span className="text-[10px] font-mono text-muted-foreground">{formatted}</span>
                                     </div>
                                     <button
                                       type="button"
@@ -1270,7 +1281,7 @@ const OptimizerPanel = ({
                                           onPreviewRange([h.date], h.name, { isAiChat: true });
                                         }
                                       }}
-                                      className="p-1 px-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-300 text-[10px] font-bold transition-colors cursor-pointer flex-shrink-0"
+                                      className="p-1 px-2 rounded-lg bg-muted hover:bg-muted/80 text-foreground border border-border text-[10px] font-bold transition-colors cursor-pointer flex-shrink-0"
                                     >
                                       View
                                     </button>

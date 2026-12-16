@@ -138,16 +138,6 @@ export default function MobileProfileSheet({
           <button 
             type="button" 
             onClick={() => {
-              if (onStartTutorial) onStartTutorial();
-            }}
-            className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
-          >
-            <Play size={14} className="fill-amber-500/40" /> Launch Interactive Tour (Walkthrough)
-          </button>
-
-          <button 
-            type="button" 
-            onClick={() => {
               if (onResetData) onResetData();
             }}
             className="w-full py-2.5 bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"

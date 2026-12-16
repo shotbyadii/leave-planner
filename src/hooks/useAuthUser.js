@@ -149,7 +149,7 @@ export function useAuthUser({
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (isDemoMode) return;
       if (event === 'SIGNED_IN' && session?.user) {
-        setCurrentUser(session.user);
+        setCurrentUser(prev => (prev?.id === session.user.id ? prev : session.user));
         setIsAuthChecking(false);
         if (isInitialAuthDone.current) {
           const profile = await fetchUserProfile(session.user.id);

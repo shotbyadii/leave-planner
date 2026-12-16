@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { extractHolidaysFromFile } from '../services/holidayExtractionService';
 import { defaultPublicHolidays, saveStoredHolidays, getStoredHolidays, deduplicateHolidays } from '../data/holidays';
-import { getStoredGeminiApiKey, setStoredGeminiApiKey, hasGeminiApiKey } from '../services/aiAssistantService';
+import { getStoredGeminiApiKey, setStoredGeminiApiKey, hasGeminiApiKey, LEGACY_CLOUD_AI_ENABLED } from '../services/aiAssistantService';
 import SegmentedPolicyTabs, { tabSlideVariants, useTabDirection } from './SegmentedPolicyTabs';
 import ScrollFadeContainer from './ScrollFadeContainer';
 
@@ -366,12 +366,12 @@ export default function HolidayManager({
       }
     } catch (err) {
       console.error('File upload extraction error:', err);
-      if (err.message.includes('API Key') || err.message.includes('HTTP 404') || err.message.includes('HTTP 400') || err.message.includes('MISSING_API_KEY')) {
+      if (LEGACY_CLOUD_AI_ENABLED && (err.message.includes('API Key') || err.message.includes('HTTP 404') || err.message.includes('HTTP 400') || err.message.includes('MISSING_API_KEY'))) {
         setPendingFile(file);
         setShowApiKeyModal(true);
         setUploadError('Google AI Studio API key required. Please enter a valid API key starting with AIzaSy...');
       } else {
-        setUploadError(`Extraction error: ${err.message || 'Please verify Gemini API key.'}`);
+        setUploadError(`Extraction error: ${err.message || 'Could not parse holiday sheet.'}`);
       }
     } finally {
       setIsUploading(false);
@@ -416,11 +416,25 @@ export default function HolidayManager({
     }
   };
 
-  // Confirm Staging (Uploads clear the previous list entirely with the new deduplicated list)
+  // Merge uploaded holidays with existing holidays from other years (so uploading 2027 never wipes 2026)
+  const mergeUploadedWithOtherYears = (existingList, uploadedList) => {
+    const uploadedYears = new Set(
+      (uploadedList || [])
+        .map(h => (typeof h?.date === 'string' ? h.date.slice(0, 4) : ''))
+        .filter(y => /^\d{4}$/.test(y))
+    );
+    const preservedOtherYears = (existingList || []).filter(h => {
+      const yr = typeof h?.date === 'string' ? h.date.slice(0, 4) : '';
+      return yr && !uploadedYears.has(yr);
+    });
+    return deduplicateHolidays([...preservedOtherYears, ...(uploadedList || [])]);
+  };
+
+  // Confirm Staging (replaces only the uploaded year(s), preserving all other years)
   const handleConfirmStaging = () => {
     if (stagedHolidays && stagedHolidays.length > 0) {
-      const deduped = deduplicateHolidays(stagedHolidays);
-      updateHolidays(deduped);
+      const merged = mergeUploadedWithOtherYears(holidays, stagedHolidays);
+      updateHolidays(merged);
     }
     setIsStaging(false);
     setStagedHolidays(null);
@@ -437,12 +451,13 @@ export default function HolidayManager({
     if (onStagingChange) {
       onStagingChange({
         isStaging,
+        isUploading,
         stagedCount: stagedHolidays?.length || 0,
         confirmStaging: handleConfirmStaging,
         discardStaging: handleRejectStaging
       });
     }
-  }, [isStaging, stagedHolidays?.length]);
+  }, [isStaging, isUploading, stagedHolidays?.length]);
 
   // Auto-commit staged holidays when unmounting (e.g. user clicks "Save Changes" in Settings Modal)
   const stagedHolidaysRef = useRef(stagedHolidays);
@@ -617,43 +632,11 @@ export default function HolidayManager({
         </div>
       )}
 
-      {/* UPLOADING SKELETON STATUS BANNER */}
-      {isUploading && (
-        <div className="flex-shrink-0 p-3 bg-purple-500/10 border border-purple-500/30 rounded-2xl flex items-center gap-3 text-purple-700 dark:text-purple-300 animate-pulse shadow-sm">
-          <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
-          <div>
-            <div className="text-xs font-bold">Scanning document table...</div>
-            <div className="text-[11px] opacity-80">Detecting official holidays, dates, and festival titles.</div>
-          </div>
-        </div>
-      )}
-
-      {/* INFORMATIVE STAGING BANNER (Clean single message, no duplicate CTA buttons) */}
-      {isStaging && !isUploading && (
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex-shrink-0 p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center gap-3 text-amber-800 dark:text-amber-200 shadow-sm"
-        >
-          <div className="p-2 bg-amber-500/20 rounded-xl flex-shrink-0">
-            <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-          </div>
-          <div>
-            <div className="text-xs font-bold text-amber-900 dark:text-amber-300">
-              Review Extracted Holidays ({stagedHolidays?.length || 0} found)
-            </div>
-            <div className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
-              Verify dates and event names below. Click <strong>Confirm & Save Holidays</strong> at the bottom to apply.
-            </div>
-          </div>
-        </motion.div>
-      )}
-
       {/* Mobile Segmented Switcher (< md) using SegmentedPolicyTabs */}
       <div className="flex-shrink-0 md:hidden">
         <SegmentedPolicyTabs
           tabs={[
-            { id: 'list', label: `List View (${activeList.length})`, icon: List },
+            { id: 'list', label: `List View (${filteredList.length})`, icon: List },
             { id: 'calendar', label: 'Calendar View', icon: CalendarIcon }
           ]}
           activeTab={mobileTab}
@@ -769,7 +752,7 @@ export default function HolidayManager({
                       }}
                       onMouseLeave={() => setHoveredDate(null)}
                       className={`rounded-lg transition-all group ${
-                        isEditing ? 'p-2.5 bg-card border border-purple-500/50 shadow-md' : 'py-1 px-2 border shadow-2xs'
+                        isEditing ? 'p-2.5 bg-card border border-purple-500/50 shadow-md' : 'p-1.5 border shadow-2xs'
                       } ${
                         !isEditing && (editingId !== null || showAddForm)
                           ? 'bg-card border-border/70 opacity-40 pointer-events-none select-none'
@@ -1012,13 +995,6 @@ export default function HolidayManager({
                   title="Previous Month"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => setViewDate(new Date(holidayYear, holidayYear === currentCalendarYear ? new Date().getMonth() : 0, 1))}
-                  disabled={isUploading}
-                  className="px-2 py-0.5 text-[10px] font-bold text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-muted dark:hover:bg-zinc-800 rounded-md transition-colors disabled:opacity-40"
-                >
-                  {holidayYear === currentCalendarYear ? 'Today' : `Jan '${String(holidayYear).slice(-2)}`}
                 </button>
                 <button
                   onClick={handleNextMonth}
@@ -1323,15 +1299,18 @@ export default function HolidayManager({
 
       </motion.div>
 
-      {/* FULL-SPAN BOTTOM UPLOAD ACTION BAR WITH SQUARE KEY BUTTON */}
+      {/* FULL-SPAN BOTTOM UPLOAD ACTION BAR (hidden while scanning or reviewing extracted holidays) */}
+      {!isStaging && !isUploading && (
       <div className="flex-shrink-0 flex items-center gap-2 pt-2 border-t border-border/50">
-        <button
-          onClick={() => setShowApiKeyModal(true)}
-          title="Configure API Key"
-          className="p-2.5 bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border rounded-2xl transition-all cursor-pointer flex-shrink-0"
-        >
-          <Key className="w-4 h-4" />
-        </button>
+        {LEGACY_CLOUD_AI_ENABLED && (
+          <button
+            onClick={() => setShowApiKeyModal(true)}
+            title="Configure API Key"
+            className="p-2.5 bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border rounded-2xl transition-all cursor-pointer flex-shrink-0"
+          >
+            <Key className="w-4 h-4" />
+          </button>
+        )}
 
         <button
           onClick={handleUploadButtonClick}
@@ -1351,6 +1330,7 @@ export default function HolidayManager({
           )}
         </button>
       </div>
+      )}
     </div>
   );
 }

@@ -345,7 +345,7 @@ const AiQuotaCapsuleCard = ({ balances }) => {
         <span className="text-[10px] font-mono text-muted-foreground">Year {new Date().getFullYear()}</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid gap-2 ${entries.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
         {entries.map(e => {
           const colorObj = getLeaveColor(e.color);
           const pct = e.data.total > 0 ? (e.data.remaining / e.data.total) * 100 : 0;
@@ -478,6 +478,16 @@ const AiVacationItineraryCard = ({ details, onExecute, onPreview, brandTheme, ac
  * ───────────────────────────────────────────────────────────── */
 const AiWfhAttendanceCard = ({ details, onExecute, brandTheme, context, activeTicker, isApplied, onDismissTicker }) => {
   if (!details || !details.startDate) return null;
+  const datesList = Array.isArray(details.dates) && details.dates.length > 0
+    ? details.dates
+    : [details.startDate];
+  const isMulti = datesList.length > 1;
+  const formatShort = (iso) => {
+    const dt = new Date(`${iso}T00:00:00`);
+    return !isNaN(dt.getTime())
+      ? dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+      : iso;
+  };
 
   return (
     <motion.div
@@ -492,14 +502,29 @@ const AiWfhAttendanceCard = ({ details, onExecute, brandTheme, context, activeTi
           </div>
           <div>
             <h4 className="text-xs font-bold text-foreground">Remote / WFH Check-in</h4>
-            <p className="text-[10px] font-mono text-muted-foreground">{details.startDate}</p>
+            <p className="text-[10px] font-mono text-muted-foreground">
+              {isMulti ? `${datesList.length} days (${datesList[0]} → ${datesList[datesList.length - 1]})` : details.startDate}
+            </p>
           </div>
         </div>
 
         <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-          Monthly Quota
+          {isMulti ? `${datesList.length} Days` : 'Monthly Quota'}
         </span>
       </div>
+
+      {isMulti && (
+        <div className="flex flex-wrap gap-1.5">
+          {datesList.map((d) => (
+            <span
+              key={d}
+              className="px-2 py-0.5 rounded-lg text-[10px] font-mono font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20"
+            >
+              {formatShort(d)}
+            </span>
+          ))}
+        </div>
+      )}
 
       <p className="text-[11px] text-muted-foreground">
         Logging attendance as Work From Home. Automatically synced with your monthly allowance tracker.
@@ -551,7 +576,7 @@ const AiWfhAttendanceCard = ({ details, onExecute, brandTheme, context, activeTi
             onClick={() => onExecute('log_wfh', details)}
             className="flex-1 py-2 px-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
-            <CheckCircle2 size={13} /> Confirm WFH Attendance
+            <CheckCircle2 size={13} /> {isMulti ? `Confirm WFH Attendance (${datesList.length} days)` : 'Confirm WFH Attendance'}
           </motion.button>
         )}
         </AnimatePresence>

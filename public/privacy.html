@@ -83,13 +83,13 @@
       </section>
 
       <section class="section">
-        <h2><span class="num">04</span> AI Assistant &amp; Document Parsing (Bring Your Own Key)</h2>
+        <h2><span class="num">04</span> AI Assistant &amp; Document Parsing</h2>
         <p>
-          Leave Vault supports optional AI-powered leave optimization and holiday PDF/image parsing using a <strong>Bring Your Own Key (BYOK)</strong> architecture across supported providers (Google Gemini, OpenAI, Anthropic, or custom/local OpenAI-compatible endpoints):
+          Leave Vault provides built-in AI-powered leave optimization, natural-language scheduling, and holiday sheet parsing using a unified open-source model (<code>qwen/qwen3.8-27b</code>) proxied through our Supabase Edge Function (<code>ai-proxy</code>), paired with local client-side OCR:
         </p>
         <ul>
-          <li><strong>Client-Side Key Storage:</strong> Your AI API key is stored locally in your browser&rsquo;s <code>localStorage</code> and is never transmitted to or stored in Leave Vault&rsquo;s Supabase database.</li>
-          <li><strong>Direct Provider Requests:</strong> When you invoke AI features, prompts and relevant schedule context are sent directly from your browser to your selected AI provider, subject to that provider&rsquo;s privacy policy. We do not use your documents or schedule data to train models.</li>
+          <li><strong>Local Browser OCR (<code>tesseract.js</code>):</strong> Uploaded holiday sheet images are processed locally in your browser via WebAssembly OCR. Raw image files are never uploaded to third-party AI servers—only the extracted text is sent to <code>qwen/qwen3.8-27b</code> for structured date parsing.</li>
+          <li><strong>Edge-Proxied Inference:</strong> When you invoke AI features, prompts and relevant schedule context are routed through Leave Vault&rsquo;s Supabase Edge Function to our inference provider (Groq). We do not sell your data or use your documents or schedule history to train models.</li>
         </ul>
       </section>
 
@@ -108,9 +108,9 @@
         <p>We work with trusted infrastructure providers to deliver the application:</p>
         <ul>
           <li><strong>Google OAuth:</strong> For secure federated authentication.</li>
-          <li><strong>Supabase:</strong> For user authentication, PostgreSQL database, and Web Push edge dispatch.</li>
+          <li><strong>Supabase:</strong> For user authentication, PostgreSQL database, Web Push, and AI proxy edge dispatch.</li>
           <li><strong>Vercel:</strong> For cloud hosting and global edge content delivery.</li>
-          <li><strong>User-Selected AI Providers (Optional):</strong> Only contacted if you configure an API key and invoke AI features.</li>
+          <li><strong>Groq (Open-Source Inference):</strong> Processes anonymized assistant prompts and OCR-extracted holiday text via <code>qwen/qwen3.8-27b</code> when AI features are invoked.</li>
         </ul>
       </section>
 
