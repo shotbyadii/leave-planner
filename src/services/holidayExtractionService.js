@@ -150,7 +150,8 @@ async function extractHolidaysWithLegacyGemini({ base64Data, mimeType, systemPro
 }
 
 /**
- * Downscales large phone photos to <=1600px max dimension so browser OCR finishes in ~2-4s.
+ * Downscales large phone photos to <=1200px and applies grayscale+contrast
+ * so browser Tesseract OCR finishes in ~2-5s with higher table accuracy.
  */
 async function prepareImageForOcr(file) {
   if (typeof document === 'undefined' || typeof createImageBitmap === 'undefined') {
@@ -161,19 +162,16 @@ async function prepareImageForOcr(file) {
       createImageBitmap(file),
       new Promise((_, reject) => setTimeout(() => reject(new Error('bitmap timeout')), 3000)),
     ]);
-    const maxDim = 1600;
+    const maxDim = 1200;
     const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-    if (scale >= 1) {
-      bitmap.close();
-      return file;
-    }
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     const ctx = canvas.getContext('2d');
+    ctx.filter = 'grayscale(1) contrast(1.35)';
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
     return blob || file;
   } catch (_) {
     return file;
@@ -181,33 +179,32 @@ async function prepareImageForOcr(file) {
 }
 
 /**
- * Extracts raw text from an uploaded image using lazy-loaded client-side Tesseract OCR
- * with a strict 30s timeout and non-blocking cleanup so the UI never hangs.
+ * Extracts raw text from an uploaded image using fast 4.0_fast tessdata (~2-4MB)
+ * with a strict 18s timeout and non-blocking cleanup so the UI never hangs.
  */
 async function extractTextFromImageFile(file) {
   let worker = null;
 
   const ocrPromise = (async () => {
-    console.info('[HolidayOCR] Preparing image...');
+    const t0 = performance.now();
     const preparedInput = await prepareImageForOcr(file);
-    console.info('[HolidayOCR] Loading Tesseract worker...');
     const { createWorker } = await import('tesseract.js');
-    worker = await createWorker('eng');
-    console.info('[HolidayOCR] Recognizing text...');
+    worker = await createWorker('eng', 1, {
+      langPath: 'https://tessdata.projectnaptha.com/4.0.0_fast',
+    });
     const { data } = await worker.recognize(preparedInput);
-    console.info('[HolidayOCR] Recognition complete.');
+    console.info(`[HolidayOCR] Completed in ${Math.round(performance.now() - t0)}ms`);
     return (data?.text || '').trim();
   })();
 
   const timeoutPromise = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('Image OCR timed out. Please try a clearer or cropped screenshot.')), 30000)
+    setTimeout(() => reject(new Error('Image OCR timed out after 18s. Please try a clearer or cropped screenshot.')), 18000)
   );
 
   try {
     return await Promise.race([ocrPromise, timeoutPromise]);
   } finally {
     if (worker) {
-      // Do not await terminate() so a stalled WASM worker cannot block timeout recovery
       worker.terminate().catch(() => {});
     }
   }

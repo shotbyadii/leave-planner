@@ -721,24 +721,14 @@ const SettingsModal = ({
                 v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.9.4'}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                data-capability="sign-out"
-                onClick={() => { onClose(); if (onSignOut) onSignOut(); }}
-                className="flex-1 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <LogOut size={13} /> Sign Out
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-2.5 text-muted-foreground hover:text-foreground bg-card hover:bg-muted rounded-xl transition-colors cursor-pointer"
-                title="Close Settings"
-              >
-                <X size={16} />
-              </button>
-            </div>
+            <button
+              type="button"
+              data-capability="sign-out"
+              onClick={() => { onClose(); if (onSignOut) onSignOut(); }}
+              className="w-full py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <LogOut size={13} /> Sign Out
+            </button>
           </div>
 
         </div>
